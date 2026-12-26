@@ -98,6 +98,8 @@ pub struct ClipBox {
     pub offset_x: f64,
     /// The clip's offset down there.
     pub offset_y: f64,
+    /// The clip's opacity there, keys and all.
+    pub opacity: f64,
 }
 
 /// One file added to the project's bin.
@@ -569,7 +571,7 @@ impl MobileSession {
     /// boundary nearest `at_us` (the end, for a timeline with nothing on
     /// it); later clips move along to make room. A project with nothing on
     /// it yet takes its frame from the first picture, as phone editors'
-    /// "original" ratio does.
+    /// "original" ratio does, and its frame rate from a first video's.
     pub fn add_to_main(
         &self,
         media_ids: Vec<String>,
@@ -598,6 +600,12 @@ impl MobileSession {
                 let (w, h) = fit_frame(width, height);
                 video.width = w;
                 video.height = h;
+                if item.kind == MediaKind::Video
+                    && let Some(rate) = item.frame_rate
+                {
+                    video.rate_num = i64::from(project_rate(rate));
+                    video.rate_den = 1;
+                }
                 commands.push(Command::SetTimelineVideo {
                     timeline_id: project.active_timeline_id.clone(),
                     video,
@@ -1028,6 +1036,7 @@ impl MobileSession {
             )?;
             if let Some(id) = &created {
                 let _ = copy_look(&mut state, &clip, id, &gesture);
+                let _ = copy_notes(&mut state, &clip_id, id, &gesture);
             }
             state.session.end_gesture();
             return Ok(Self::changed(&mut state, created));
@@ -1077,6 +1086,14 @@ impl MobileSession {
                 name: clip.name.clone(),
                 sound: false,
             },
+            ClipKind::Shape => Command::AddShapeClip {
+                track_id: Some(track),
+                above: false,
+                start: end,
+                style: clip.shape.clone(),
+                duration: Some(clip.duration),
+                name: clip.name.clone(),
+            },
             _ => Command::AddClip {
                 media_id: clip.media_id.clone(),
                 track_id: track,
@@ -1087,6 +1104,7 @@ impl MobileSession {
         let created = Self::apply_all(&mut state, vec![add], Some(&gesture))?;
         if let Some(id) = &created {
             let _ = copy_look(&mut state, &clip, id, &gesture);
+            let _ = copy_notes(&mut state, &clip_id, id, &gesture);
         }
         state.session.end_gesture();
         Ok(Self::changed(&mut state, created))
@@ -1186,9 +1204,10 @@ impl MobileSession {
     }
 
     /// The keyframe button: a key at `time_us` on every property the clip
-    /// can key (its place, size, turn and opacity, and its volume when it
-    /// has sound), holding the values it shows there; or, when there is a
-    /// key there already, all of them taken off. One undo step.
+    /// can key (its place, size, turn and opacity, its volume when it has
+    /// sound, and its mask when it has one), holding the values it shows
+    /// there; or, when there is a key there already, all of them taken off.
+    /// One undo step.
     pub fn toggle_keyframe(
         &self,
         clip_id: String,
@@ -1217,9 +1236,20 @@ impl MobileSession {
             properties.retain(|property| *property == KeyProperty::Volume);
         }
         // a frame either side counts as "here"
-        let near = 1.0 / 30.0 / clip.duration.max(1e-6);
-        let here = clip.keys.iter().any(|key| (key.at - at).abs() <= near);
-        let commands = if here {
+        let near = crate::mask::near(clip.duration);
+        let here = clip
+            .keys
+            .iter()
+            .map(|key| key.at)
+            .chain(crate::mask::key_times(&clip))
+            .any(|key| (key - at).abs() <= near);
+        let masks = || {
+            clip.video_effects
+                .iter()
+                .enumerate()
+                .filter(|(_, link)| link.id == crate::mask::MASK)
+        };
+        let mut commands: Vec<Command> = if here {
             clip.keys
                 .iter()
                 .filter(|key| (key.at - at).abs() <= near)
@@ -1241,6 +1271,31 @@ impl MobileSession {
                 })
                 .collect()
         };
+        for (entry, link) in masks() {
+            if here {
+                for (key, run) in &link.keys {
+                    commands.extend(run.iter().filter(|held| (held.at - at).abs() <= near).map(
+                        |held| Command::ClearEffectKey {
+                            clip_id: clip_id.clone(),
+                            entry,
+                            key: key.clone(),
+                            at: held.at,
+                        },
+                    ));
+                }
+            } else {
+                for (key, default) in crate::mask::KEYED {
+                    commands.push(Command::SetEffectKey {
+                        clip_id: clip_id.clone(),
+                        entry,
+                        key: key.to_owned(),
+                        at,
+                        value: link.value_at(key, at, default),
+                        ease: KeyEase::LINEAR,
+                    });
+                }
+            }
+        }
         self.run(commands)
     }
 
@@ -1281,6 +1336,7 @@ impl MobileSession {
             let offset_x = clip.value_at(KeyProperty::OffsetX, at);
             let offset_y = clip.value_at(KeyProperty::OffsetY, at);
             let rotation = clip.value_at(KeyProperty::Rotation, at);
+            let opacity = clip.value_at(KeyProperty::Opacity, at);
             let (width, height, shift) = match clip.kind {
                 ClipKind::Video | ClipKind::Image => {
                     let media = project.media.iter().find(|item| item.id == clip.media_id);
@@ -1327,6 +1383,7 @@ impl MobileSession {
                     scale,
                     offset_x,
                     offset_y,
+                    opacity,
                 },
             ));
         }
@@ -1938,6 +1995,26 @@ pub(crate) fn monitor_clips(session: &Session, settings: &DocumentSettings) -> V
     clips
 }
 
+/// The frame rates a project is made at: those the export offers.
+const PROJECT_RATES: [u32; 5] = [24, 25, 30, 50, 60];
+
+/// The project rate a video of `rate` frames a second plays at: the nearest
+/// of [`PROJECT_RATES`], so a camera's 59.94 is 60 and slow motion's 240 the
+/// most there is.
+pub(crate) fn project_rate(rate: f64) -> u32 {
+    if !rate.is_finite() || rate <= 0.0 {
+        return 30;
+    }
+    PROJECT_RATES
+        .into_iter()
+        .min_by(|a, b| {
+            (f64::from(*a) - rate)
+                .abs()
+                .total_cmp(&(f64::from(*b) - rate).abs())
+        })
+        .unwrap_or(30)
+}
+
 /// A frame for a picture `width` by `height`: its shape, 1080 on the short
 /// side at most, even sides.
 fn fit_frame(width: u32, height: u32) -> (u32, u32) {
@@ -1965,9 +2042,45 @@ fn extracted_name(timeline: &Timeline) -> String {
     format!("{NAME}{}", last + 1)
 }
 
+/// What the app notes on the timeline by clip, beside what the engine holds:
+/// which animations and which of Video quality's tools made its keys and its
+/// chain.
+const NOTES_BY_CLIP: [&str; 2] = ["capcraftAnimations", "capcraftQuality"];
+
+/// Notes of clip `to`, a copy, what is noted of `from`: its animations and
+/// quality, and that it is a caption, when it is one.
+fn copy_notes(state: &mut State, from: &str, to: &str, gesture: &str) -> Result<(), MobileError> {
+    let extra = &state.session.project().active().extra;
+    let mut commands = Vec::new();
+    for key in NOTES_BY_CLIP {
+        if let Some(Value::Object(notes)) = extra.get(key)
+            && let Some(note) = notes.get(from)
+        {
+            let mut notes = notes.clone();
+            notes.insert(to.to_owned(), note.clone());
+            commands.push(Command::SetTimelineExtra {
+                key: key.to_owned(),
+                value: Some(Value::Object(notes)),
+            });
+        }
+    }
+    if let Some(Value::Array(captions)) = extra.get(crate::speech::CAPTIONS)
+        && captions.iter().any(|id| id.as_str() == Some(from))
+    {
+        let mut captions = captions.clone();
+        captions.push(Value::String(to.to_owned()));
+        commands.push(Command::SetTimelineExtra {
+            key: crate::speech::CAPTIONS.to_owned(),
+            value: Some(Value::Array(captions)),
+        });
+    }
+    MobileSession::apply_all(state, commands, Some(gesture))?;
+    Ok(())
+}
+
 /// Gives clip `to` - just added, from the same file - the cut and look of
-/// `from`: its speed, in-point and length, placement and keys, sound and
-/// chains, under `gesture`. The length goes last, once the speed has set
+/// `from`: its speed, in-point and length, and everything else it has, as
+/// the engine's [`Command::MatchClip`] carries it, under `gesture`. The length goes last, once the speed has set
 /// the copy's.
 pub(crate) fn copy_look(
     state: &mut State,
@@ -1989,45 +2102,6 @@ pub(crate) fn copy_look(
             ripple: false,
         });
     }
-    let mut value = serde_json::to_value(from).unwrap_or(Value::Null);
-    let mut patch = serde_json::Map::new();
-    if let Some(object) = value.as_object_mut() {
-        for key in [
-            "volume",
-            "fadeIn",
-            "fadeOut",
-            "opacity",
-            "flipH",
-            "flipV",
-            "blend",
-            "crop",
-            "filters",
-            "videoEffects",
-            "text",
-            "muted",
-            "preservePitch",
-        ] {
-            if let Some(field) = object.remove(key) {
-                patch.insert(key.to_owned(), field);
-            }
-        }
-    }
-    if let Ok(command) = serde_json::from_value::<Command>(json!({
-        "op": "updateClip",
-        "clipId": to,
-        "patch": Value::Object(patch),
-    })) {
-        commands.push(command);
-    }
-    commands.push(Command::SetClipTransform {
-        clip_id: to.to_owned(),
-        scale: Some(from.scale),
-        offset_x: Some(from.offset_x),
-        offset_y: Some(from.offset_y),
-        rotation: Some(from.rotation),
-        stretch_x: Some(from.stretch_x),
-        stretch_y: Some(from.stretch_y),
-    });
     // the in-point: the same file again, from where the original starts
     if from.source_start > 1e-9
         && let Some(path) = state
@@ -2047,15 +2121,11 @@ pub(crate) fn copy_look(
             offset: 0.0,
         });
     }
-    for key in &from.keys {
-        commands.push(Command::SetClipKey {
-            clip_id: to.to_owned(),
-            property: key.property,
-            at: key.at,
-            value: key.value,
-            ease: key.ease,
-        });
-    }
+    // after the file is put in, which starts some of it afresh
+    commands.push(Command::MatchClip {
+        clip_id: to.to_owned(),
+        like: Box::new(from.clone()),
+    });
     MobileSession::apply_all(state, commands, Some(gesture))?;
     let now = state
         .session

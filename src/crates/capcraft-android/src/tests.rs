@@ -48,6 +48,18 @@ fn a_project_is_made_listed_renamed_and_deleted() {
 }
 
 #[test]
+fn a_project_plays_at_the_rate_of_its_first_video() {
+    use crate::session::project_rate;
+    assert_eq!(project_rate(23.976), 24);
+    assert_eq!(project_rate(29.97), 30);
+    assert_eq!(project_rate(50.0), 50);
+    assert_eq!(project_rate(59.94), 60);
+    assert_eq!(project_rate(240.0), 60);
+    assert_eq!(project_rate(f64::NAN), 30);
+    assert_eq!(project_rate(0.0), 30);
+}
+
+#[test]
 fn titles_go_on_text_rows_above_the_main_track() {
     start();
     let made = create_project("Words".to_owned(), 1080, 1920, 30).expect("made");
@@ -981,6 +993,92 @@ fn a_body_effect_lays_a_cut_out_copy_over_the_clip_and_comes_off_cleanly() {
     delete_project(made.path).expect("deleted");
 }
 
+/// The clip of that id, as the engine holds it.
+fn held(view: &crate::session::TimelineView, clip_id: &str) -> serde_json::Value {
+    let clip = view
+        .rows
+        .iter()
+        .flat_map(|row| row.clips.iter())
+        .find(|clip| clip.id == clip_id)
+        .expect("the clip is there");
+    serde_json::from_str(&clip.json).expect("parses")
+}
+
+#[test]
+fn a_duplicate_keeps_every_change() {
+    start();
+    let made = create_project("Twice".to_owned(), 1080, 1920, 30).expect("made");
+    let session = MobileSession::open(made.path.clone()).expect("opens");
+    let id = session
+        .add_text(0, 2_000_000, String::new())
+        .expect("a title lands")
+        .created_id;
+    let set = |command: serde_json::Value| {
+        session.apply(command.to_string(), None).expect("applied");
+    };
+    set(
+        serde_json::json!({"op": "updateClip", "clipId": id, "patch": {
+            "opacity": 0.5,
+            "background": {"kind": "color", "color": "#0a141e"},
+            "mask": {"shape": "circle"},
+            "videoEffects": [{"id": "concat.mask", "params": {"x": 30}, "keys": {"x": [{"at": 0.0, "value": 30}]}}],
+        }}),
+    );
+    set(
+        serde_json::json!({"op": "setClipTransform", "clipId": id, "scale": 1.5, "offsetX": 0.1, "rotation": 20.0}),
+    );
+    set(
+        serde_json::json!({"op": "setClipKey", "clipId": id, "property": "opacity", "at": 0.5, "value": 0.2}),
+    );
+    set(
+        serde_json::json!({"op": "setTimelineExtra", "key": "capcraftAnimations", "value": {id.clone(): {"in": {"name": "Fade in", "seconds": 0.5}}}}),
+    );
+    let view = session.duplicate(id.clone()).expect("duplicated");
+    let copy = view.created_id.clone();
+    let (first, second) = (held(&view, &id), held(&view, &copy));
+    for field in [
+        "opacity",
+        "background",
+        "mask",
+        "videoEffects",
+        "scale",
+        "offsetX",
+        "rotation",
+        "keys",
+        "text",
+    ] {
+        assert!(!first[field].is_null(), "{field} was set");
+        assert_eq!(first[field], second[field], "{field}");
+    }
+    let notes: serde_json::Value =
+        serde_json::from_str(&session.extra("capcraftAnimations".to_owned())).expect("parses");
+    assert_eq!(notes[&copy], notes[&id], "its animations are still known");
+    let view = session.undo();
+    assert!(
+        view.rows
+            .iter()
+            .all(|row| row.clips.iter().all(|clip| clip.id != copy)),
+        "one undo step"
+    );
+}
+
+#[test]
+fn a_sticker_is_duplicated() {
+    start();
+    let made = create_project("Sticky".to_owned(), 1080, 1920, 30).expect("made");
+    let session = MobileSession::open(made.path.clone()).expect("opens");
+    let style = serde_json::to_string(&concat_project::model::ShapeStyle::default()).expect("json");
+    let id = session
+        .add_shape(0, 2_000_000, style, "Star".to_owned())
+        .expect("a sticker lands")
+        .created_id;
+    let view = session.duplicate(id.clone()).expect("duplicated");
+    let (first, second) = (held(&view, &id), held(&view, &view.created_id));
+    assert_eq!(first["shape"], second["shape"]);
+    assert_eq!(first["kind"], second["kind"]);
+    assert_eq!(first["name"], second["name"]);
+}
+
 #[test]
 fn a_duplicate_keeps_the_cut_and_the_placement() {
     start();
@@ -1697,4 +1795,99 @@ fn a_drag_shows_what_the_playhead_at_rest_will() {
         }
         delete_project(made.path).expect("deleted");
     }
+}
+
+/// The clip of that id as the engine holds it.
+fn clip_json(session: &MobileSession, clip_id: &str) -> serde_json::Value {
+    let view = session.view();
+    let clip = view
+        .rows
+        .iter()
+        .flat_map(|row| row.clips.iter())
+        .find(|clip| clip.id == clip_id)
+        .expect("the clip is there");
+    serde_json::from_str(&clip.json).expect("parses")
+}
+
+#[test]
+fn an_opacity_key_shows_where_it_is_set() {
+    start();
+    let made = create_project("Fade".to_owned(), 1080, 1920, 30).expect("made");
+    let session = MobileSession::open(made.path.clone()).expect("opens");
+    let id = session
+        .add_text(0, 4_000_000, String::new())
+        .expect("a title lands")
+        .created_id;
+    session
+        .toggle_keyframe(id.clone(), 0)
+        .expect("a key at the head");
+    session
+        .toggle_keyframe(id.clone(), 2_000_000)
+        .expect("a key in the middle");
+    let opacity = |time: i64| {
+        session
+            .clip_boxes(time)
+            .into_iter()
+            .find(|b| b.clip_id == id)
+            .expect("on the frame")
+            .opacity
+    };
+    // the clip's own value is not what a keyed clip shows
+    session
+        .apply(
+            serde_json::json!({"op": "updateClip", "clipId": id, "patch": {"opacity": 0.2}})
+                .to_string(),
+            None,
+        )
+        .expect("set");
+    assert_eq!(opacity(0), 1.0);
+    // its key is
+    session
+        .apply(
+            serde_json::json!({"op": "setClipKey", "clipId": id, "property": "opacity", "at": 0.5, "value": 0.0})
+                .to_string(),
+            None,
+        )
+        .expect("keyed");
+    assert_eq!(opacity(2_000_000), 0.0);
+    assert!((opacity(1_000_000) - 0.5).abs() < 1e-6);
+}
+
+#[test]
+fn the_keyframe_button_keys_the_mask_too() {
+    start();
+    let made = create_project("Masked".to_owned(), 1080, 1920, 30).expect("made");
+    let session = MobileSession::open(made.path.clone()).expect("opens");
+    let id = session
+        .add_text(0, 4_000_000, String::new())
+        .expect("a title lands")
+        .created_id;
+    session
+        .apply(
+            serde_json::json!({"op": "updateClip", "clipId": id, "patch": {"videoEffects": [
+                {"id": "concat.mask", "params": {"shape": 2, "x": 30}}
+            ]}})
+            .to_string(),
+            None,
+        )
+        .expect("masked");
+    session
+        .toggle_keyframe(id.clone(), 2_000_000)
+        .expect("a key");
+    let json = clip_json(&session, &id);
+    assert_eq!(
+        json["videoEffects"][0]["keys"]["x"][0]["value"], 30.0,
+        "{json}"
+    );
+    session
+        .toggle_keyframe(id.clone(), 2_000_000)
+        .expect("taken off");
+    let json = clip_json(&session, &id);
+    assert!(json["videoEffects"][0].get("keys").is_none(), "{json}");
+    session.undo();
+    let json = clip_json(&session, &id);
+    assert!(
+        json["videoEffects"][0].get("keys").is_some(),
+        "one undo step: {json}"
+    );
 }
