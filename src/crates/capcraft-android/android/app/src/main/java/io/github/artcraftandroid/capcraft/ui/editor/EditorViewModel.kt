@@ -4,6 +4,7 @@ import android.app.Application
 import android.net.Uri
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
@@ -104,8 +105,13 @@ sealed interface Panel {
     enum class Target { Clip, Layer }
 }
 
+/** A difference from the player's clock too large for the sound device's bursts, microseconds. */
+private const val CLOCK_LEAP_US = 150_000.0
+
 /** Where the timeline keeps beat marks, by media id. */
 private const val BEATS = "capcraftBeats"
+/** How far from a keyframe the playhead counts as on it, microseconds: a frame, as the engine's toggle has it. */
+internal const val KEY_NEAR_US = 1_000_000.0 / 30
 
 /** The app's settings file, and the linkage switch in it. */
 private const val SETTINGS = "capcraft-settings"
@@ -341,10 +347,11 @@ class EditorViewModel(app: Application, val path: String) : AndroidViewModel(app
     }
 
     /** Runs an edit on the engine's thread and shows the result. */
-    fun edit(select: ((TimelineView) -> String?)? = null, block: MobileSession.() -> TimelineView) {
+    fun edit(select: ((TimelineView) -> String?)? = null, settled: (() -> Unit)? = null, block: MobileSession.() -> TimelineView) {
         val s = session ?: return
         viewModelScope.launch {
             val result = withContext(Threads.commands) { runCatching { s.block() } }
+            settled?.invoke()
             result.onSuccess { v ->
                 timeline = v
                 if (select != null) selected = select(v)
@@ -553,10 +560,43 @@ class EditorViewModel(app: Application, val path: String) : AndroidViewModel(app
         viewModelScope.launch(Threads.commands) { runCatching { pause() } }
     }
 
-    /** Follows the player's clock while playing; stops at the end. Called once a frame. */
-    fun tick() {
+    /** The picture's clock, microseconds, and the display frame it was read at, nanoseconds (0 before a play's first). */
+    private var clock = 0.0
+    private var clockAt = 0L
+    private var clockRan = 0.0
+
+    /**
+     * The player's clock as the picture follows it at display frame [nanos]. The player's own is told by the sound
+     * device's buffers, which a phone asks for in bursts: it stands, leaps and steps back by tens of milliseconds, and a
+     * picture drawn by it drops frames no one was late with. This one runs by the display and is drawn to the player's,
+     * so it keeps to the sound and moves evenly; only a leap too large to be a burst is followed at once.
+     */
+    private fun evenClock(nanos: Long): Long {
+        val heard = positionUs().toDouble()
+        val step = (nanos - clockAt) / 1000.0
+        if (clockAt == 0L || step !in 0.0..CLOCK_LEAP_US || kotlin.math.abs(heard - clock) > CLOCK_LEAP_US) {
+            clock = heard
+            clockRan = 0.0
+        } else {
+            val run = clock + step
+            clockRan += step
+            // settles quickly after a start, then only drifts
+            val settle = if (clockRan < 600_000) 100_000.0 else 400_000.0
+            clock = maxOf(clock, run + (heard - run) * (1 - kotlin.math.exp(-step / settle)))
+        }
+        clockAt = nanos
+        return clock.toLong()
+    }
+
+    /** A play begins: the picture's clock is taken from the player's afresh. */
+    fun startClock() {
+        clockAt = 0L
+    }
+
+    /** Follows the player's clock while playing; stops at the end. Called once a frame, with the frame's time. */
+    fun tick(nanos: Long) {
         if (!playing) return
-        val t = positionUs()
+        val t = evenClock(nanos)
         val end = timeline?.durationUs ?: 0L
         if (t >= end && end > 0) {
             playhead = end
@@ -565,7 +605,9 @@ class EditorViewModel(app: Application, val path: String) : AndroidViewModel(app
             playhead = t
         }
         if (!isPlaying() && playing) {
-            // the player stopped by itself (end of sound, an error)
+            // the player stopped by itself (end of sound, an error); at the end, which the even clock may trail by a
+            // few frames, the playhead is put there
+            if (end - t < 250_000) playhead = end
             playing = false
         }
     }
@@ -585,7 +627,11 @@ class EditorViewModel(app: Application, val path: String) : AndroidViewModel(app
 
     /** The export settings (the top bar's chip shows the resolution). */
     var exportResolution: Int? by mutableStateOf(null)
-    var exportFps by mutableStateOf(30)
+    var exportFps: Int
+        get() = chosenFps ?: timeline?.let { kotlin.math.round(it.fpsNum.toDouble() / it.fpsDen.coerceAtLeast(1L)).toInt() }?.takeIf { it in 24..60 } ?: 30
+        set(value) { chosenFps = value }
+    /** The frame rate chosen for the export; the project's own until one is. */
+    private var chosenFps: Int? by mutableStateOf(null)
     /** The bitrate chosen, megabits a second, or null for the one suggested for the video. */
     var exportMbps: Int? by mutableStateOf(null)
     /** The export settings sheet is down. */
@@ -605,7 +651,36 @@ class EditorViewModel(app: Application, val path: String) : AndroidViewModel(app
 
     /** Applies one engine command; with [gesture] named, moves under it fold into one undo step. */
     fun command(json: JSONObject, gesture: String? = null) {
-        edit { apply(json.toString(), gesture) }
+        if (session == null) return
+        val chains = HashMap<String, String>()
+        chainsIn(json, chains)
+        chains.forEach { (id, chain) -> pendingChains[id] = PendingChain(chain, (pendingChains[id]?.edits ?: 0) + 1) }
+        edit(settled = {
+            chains.keys.forEach { id ->
+                val left = pendingChains[id] ?: return@forEach
+                if (left.edits <= 1) pendingChains.remove(id) else pendingChains[id] = left.copy(edits = left.edits - 1)
+            }
+        }) { apply(json.toString(), gesture) }
+    }
+
+    /** A clip's effect chain as the newest edit leaves it, and how many edits of it the engine has still to make. */
+    private data class PendingChain(val chain: String, val edits: Int)
+
+    /**
+     * The effect chains of edits on their way to the engine, by clip. A chain is replaced whole, so an
+     * edit built on the engine's last answer rather than on these would take back the ones before it.
+     */
+    private val pendingChains = mutableStateMapOf<String, PendingChain>()
+
+    /** [clipId]'s effect chain on its way to the engine (JSON), or null when the engine is up to date. */
+    fun pendingChain(clipId: String): String? = pendingChains[clipId]?.chain
+
+    /** The effect chains [json] sets, a batch's included, into [into] by clip. */
+    private fun chainsIn(json: JSONObject, into: MutableMap<String, String>) {
+        when (json.optString("op")) {
+            "updateClip" -> json.optJSONObject("patch")?.optJSONArray("videoEffects")?.let { into[json.optString("clipId")] = it.toString() }
+            "batch" -> json.optJSONArray("commands")?.let { all -> for (i in 0 until all.length()) all.optJSONObject(i)?.let { chainsIn(it, into) } }
+        }
     }
 
     /** Ends a slider drag: the next move is a new undo step. */
@@ -617,6 +692,29 @@ class EditorViewModel(app: Application, val path: String) : AndroidViewModel(app
     /** Changes clip properties: [patch] holds the engine's field names (volume, opacity, flipH...). */
     fun patch(clipId: String, patch: JSONObject, gesture: String? = null) {
         command(JSONObject().put("op", "updateClip").put("clipId", clipId).put("patch", patch), gesture)
+    }
+
+    /**
+     * Sets [clip]'s opacity, 0 to 1. Where it is keyframed the keys are what shows, so the value goes
+     * on the key under the playhead (a frame either side counts, as the keyframe button has it), added
+     * there if missing; that key keeps its curve.
+     */
+    fun setOpacity(clip: ClipView, value: Double, gesture: String? = null) {
+        val keys = clipJson(clip.id)?.optJSONArray("keys")?.let { k -> (0 until k.length()).map { k.getJSONObject(it) } }.orEmpty()
+            .filter { it.optString("property") == "opacity" }
+        if (keys.isEmpty()) {
+            patch(clip.id, JSONObject().put("opacity", value), gesture)
+            return
+        }
+        // the key is set where the playhead stands: it must not run on during the drag
+        if (playing) stop()
+        val length = clip.durationUs.coerceAtLeast(1).toDouble()
+        val at = ((playhead - clip.startUs) / length).coerceIn(0.0, 1.0)
+        val here = keys.minByOrNull { kotlin.math.abs(it.optDouble("at") - at) }?.takeIf { kotlin.math.abs(it.optDouble("at") - at) <= KEY_NEAR_US / length }
+        val set = JSONObject().put("op", "setClipKey").put("clipId", clip.id).put("property", "opacity")
+            .put("at", here?.optDouble("at") ?: at).put("value", value)
+        here?.opt("ease")?.let { set.put("ease", it) }
+        command(set, gesture)
     }
 
     private var beatsRead: Pair<ULong?, Map<String, List<Double>>> = null to emptyMap()
@@ -690,8 +788,10 @@ class EditorViewModel(app: Application, val path: String) : AndroidViewModel(app
         message = if (had) "$name off" else "$name on"
     }
 
-    /** The clip as the engine holds it. */
-    fun clipJson(id: String): JSONObject? = clip(id)?.json?.let { runCatching { JSONObject(it) }.getOrNull() }
+    /** The clip as the engine holds it, with the effect chain on its way there when there is one. */
+    fun clipJson(id: String): JSONObject? = clip(id)?.json?.let { runCatching { JSONObject(it) }.getOrNull() }?.also { json ->
+        pendingChain(id)?.let { json.put("videoEffects", JSONArray(it)) }
+    }
 
     fun toggleMainSound() {
         val main = timeline?.rows?.firstOrNull { it.kind == RowKind.MAIN } ?: return
