@@ -1,5 +1,7 @@
 package io.github.artcraftandroid.capcraft.ui.editor.panels
 
+import io.github.artcraftandroid.capcraft.ui.i18n.tr
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -220,10 +222,10 @@ fun TranscriptPanel(vm: EditorViewModel) {
                     )
                 }
                 Spacer(Modifier.height(8.dp))
-                Text("Made on this phone; nothing is uploaded.", style = Type.Tiny.copy(color = Palette.TextSecondary))
+                Text(tr("Made on this phone; nothing is uploaded."), style = Type.Tiny.copy(color = Palette.TextSecondary))
             }
             lines.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text("No speech was found", style = Type.Body.copy(color = Palette.TextSecondary))
+                Text(tr("No speech was found"), style = Type.Body.copy(color = Palette.TextSecondary))
             }
             else -> LazyColumn(Modifier.fillMaxSize().padding(horizontal = 8.dp)) {
                 itemsIndexed(lines, key = { _, l -> "${l.startUs}-${l.text}" }) { i, line ->

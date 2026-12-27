@@ -1,5 +1,7 @@
 package io.github.artcraftandroid.capcraft.ui.editor.panels
 
+import io.github.artcraftandroid.capcraft.ui.i18n.trf
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -207,12 +209,12 @@ fun EnterCaptionsPage(vm: EditorViewModel) {
                         contentAlignment = Alignment.Center,
                     ) { if (voiceover) Glyph(LucideIcons.Check, Color.Black, size = 14.dp) }
                     Spacer(Modifier.width(10.dp))
-                    Text("Voiceover", style = Type.Body.copy(fontSize = 16.sp, color = Palette.Text))
+                    Text(tr("Voiceover"), style = Type.Body.copy(fontSize = 16.sp, color = Palette.Text))
                 }
                 if (voiceover) {
                     Spacer(Modifier.height(10.dp))
                     val size = model?.let { if (it.downloaded) "" else " · %.0f MB download".format(it.sizeBytes.toLong() / 1_048_576.0) }.orEmpty()
-                    Text("Read by: Text to speech$size", style = Type.Small.copy(color = Palette.TextSecondary))
+                    Text(trf("Read by: Text to speech%s", size)), style = Type.Small.copy(color = Palette.TextSecondary))
                     Spacer(Modifier.height(10.dp))
                     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         voiceList.forEach { v ->

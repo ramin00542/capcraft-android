@@ -209,7 +209,7 @@ fun MaskPanel(vm: EditorViewModel) {
         ) {
             Glyph(LucideIcons.FlipHorizontal2, tint, size = 18.dp)
             Spacer(Modifier.width(6.dp))
-            Text("Invert", style = Type.Body.copy(color = tint))
+            Text(tr("Invert"), style = Type.Body.copy(color = tint))
         }
     }) {
         Row(

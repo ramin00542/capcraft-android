@@ -1,5 +1,7 @@
 package io.github.artcraftandroid.capcraft.ui.editor.panels
 
+import io.github.artcraftandroid.capcraft.ui.i18n.tr
+
 import android.Manifest
 import android.content.ContentUris
 import android.content.Context
@@ -273,7 +275,7 @@ fun SoundsPage(vm: EditorViewModel) {
             Glyph(LucideIcons.Search, Palette.TextSecondary, size = 18.dp)
             Spacer(Modifier.width(8.dp))
             Box(Modifier.weight(1f)) {
-                if (query.isEmpty()) Text("Search your sounds", style = Type.Body.copy(color = Palette.TextSecondary, fontSize = 15.sp))
+                if (query.isEmpty()) Text(tr("Search your sounds"), style = Type.Body.copy(color = Palette.TextSecondary, fontSize = 15.sp))
                 BasicTextField(
                     query,
                     { query = it },
@@ -301,7 +303,7 @@ fun SoundsPage(vm: EditorViewModel) {
                 item {
                     Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
                         Spacer(Modifier.height(16.dp))
-                        Text("Your audio", style = Type.Body.copy(color = Color.White, fontSize = 17.sp))
+                        Text(tr("Your audio"), style = Type.Body.copy(color = Color.White, fontSize = 17.sp))
                         Spacer(Modifier.height(14.dp))
                         Row(Modifier.fillMaxWidth()) {
                             ShelfTile("Extracted", LucideIcons.ImagePlay, !device, Modifier.weight(1f)) { device = false }
@@ -325,10 +327,10 @@ fun SoundsPage(vm: EditorViewModel) {
                                         }
                                     },
                                 contentAlignment = Alignment.Center,
-                            ) { Text("Extract audio from video", style = Type.Body.copy(color = Palette.Accent, fontSize = 15.sp)) }
+                            ) { Text(tr("Extract audio from video"), style = Type.Body.copy(color = Palette.Accent, fontSize = 15.sp)) }
                             Spacer(Modifier.height(8.dp))
                         } else if (!allowed) {
-                            Text("Allow access to the music on this phone to list it here.", style = Type.Small.copy(color = Palette.TextSecondary))
+                            Text(tr("Allow access to the music on this phone to list it here."), style = Type.Small.copy(color = Palette.TextSecondary))
                             Spacer(Modifier.height(10.dp))
                             Text(
                                 "Choose a file instead",
@@ -346,12 +348,12 @@ fun SoundsPage(vm: EditorViewModel) {
                     })
                 }
                 if (device && allowed && music != null && music.orEmpty().isEmpty()) {
-                    item { Text("No music on this phone", style = Type.Small.copy(color = Palette.TextSecondary), modifier = Modifier.padding(20.dp)) }
+                    item { Text(tr("No music on this phone"), style = Type.Small.copy(color = Palette.TextSecondary), modifier = Modifier.padding(20.dp)) }
                 }
             } else {
                 val list = favourites.matching()
                 if (list.isEmpty()) {
-                    item { Text("Sounds you bookmark show here.", style = Type.Small.copy(color = Palette.TextSecondary), modifier = Modifier.padding(20.dp)) }
+                    item { Text(tr("Sounds you bookmark show here."), style = Type.Small.copy(color = Palette.TextSecondary), modifier = Modifier.padding(20.dp)) }
                 }
                 items(list, key = { "fav|${it.uri}" }) { s ->
                     SoundRow(s, playing == s.uri, true, heard, ::seek, onPlay = { play(s) }, onUse = { use(s) }, onKeep = {

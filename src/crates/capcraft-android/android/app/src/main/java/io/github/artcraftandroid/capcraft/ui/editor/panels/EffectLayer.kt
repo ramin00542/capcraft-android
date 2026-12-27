@@ -108,7 +108,7 @@ fun LayerAdjustPanel(vm: EditorViewModel) {
             verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
         ) {
             if (knobs.isEmpty()) {
-                Text("This effect has nothing to set", style = Type.Small, modifier = Modifier.align(Alignment.CenterHorizontally))
+                Text(tr("This effect has nothing to set"), style = Type.Small, modifier = Modifier.align(Alignment.CenterHorizontally))
             }
             knobs.forEach { knob ->
                 key(knob.key) {
