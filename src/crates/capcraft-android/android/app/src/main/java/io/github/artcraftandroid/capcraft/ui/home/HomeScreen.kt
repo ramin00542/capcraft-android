@@ -737,7 +737,7 @@ private fun StripTile(p: ProjectSummary, onClick: () -> Unit) {
         Row(Modifier.align(Alignment.BottomStart).padding(horizontal = 5.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Glyph(if (isPhoto(p)) LucideIcons.Image else LucideIcons.Scissors, Color.White, size = 10.dp)
             Spacer(Modifier.width(3.dp))
-            Text(p.name.ifBlank { "Untitled" }, style = ink(10.5f, FontWeight.Medium, Color.White), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(p.name.ifBlank { tr("Untitled") }, style = ink(10.5f, FontWeight.Medium, Color.White), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -841,7 +841,9 @@ private fun ProjectsTab(
                 )
                 val bin = trash
                 when {
-                    bin == null -> Unit
+                    bin == null -> Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator(color = Palette.Accent, modifier = Modifier.size(28.dp), strokeWidth = 2.dp)
+                    }
                     bin.isEmpty() -> Box(Modifier.fillMaxWidth().padding(top = 96.dp), contentAlignment = Alignment.Center) {
                         Text(tr("The Trash is empty"), style = ink(14f, color = Home.Muted))
                     }
@@ -881,7 +883,7 @@ private fun ProjectsTab(
                     CircularProgressIndicator(color = Palette.Accent, modifier = Modifier.size(28.dp), strokeWidth = 2.dp)
                 }
                 shown.isEmpty() -> Box(Modifier.fillMaxWidth().padding(top = 96.dp), contentAlignment = Alignment.Center) {
-                    Text(tr(if (searching && query.isNotBlank()) "No projects found" else "No projects yet"), style = ink(14f, color = Home.Muted))
+                    Text(tr(when { searching && query.isNotBlank() -> "No projects found"; kind != 0 -> "No projects of this kind"; else -> "No projects yet" }), style = ink(14f, color = Home.Muted))
                 }
                 else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 88.dp)) {
                     items(shown, key = { it.path }) { p ->
@@ -914,7 +916,7 @@ private fun ProjectsTab(
                     Glyph(LucideIcons.Plus, Palette.Accent, size = 16.dp)
                 }
                 Spacer(Modifier.width(8.dp))
-                Text(tr("Create"), style = ink(17f, FontWeight.Medium, Color.White))
+                Text(tr("Create"), style = ink(17f, FontWeight.Medium, Palette.OnAccent))
             }
         }
     }
@@ -939,7 +941,7 @@ private fun ProjectRow(p: ProjectSummary, ticked: Boolean?, onOpen: () -> Unit, 
         }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(p.name.ifBlank { "Untitled" }, style = ink(15f, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(p.name.ifBlank { tr("Untitled") }, style = ink(15f, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(4.dp))
             Text(stamp(p.modifiedMs), style = ink(13f, color = Home.Muted))
             Spacer(Modifier.height(4.dp))
@@ -1537,7 +1539,7 @@ private fun RenameSheet(current: String, onDismiss: () -> Unit, onDone: (String)
                     .background(if (ok) Palette.Accent else Palette.Accent.copy(alpha = 0.4f))
                     .clickable(enabled = ok) { onDone(text.text.trim()) },
                 contentAlignment = Alignment.Center,
-            ) { Text(tr("Confirm"), style = ink(15f, FontWeight.Medium, Color.White)) }
+            ) { Text(tr("Confirm"), style = ink(15f, FontWeight.Medium, Palette.OnAccent)) }
         }
     }
 }
@@ -1550,7 +1552,7 @@ private fun HomeConfirm(text: String, confirm: String, onDismiss: () -> Unit, on
             Modifier.padding(horizontal = 40.dp).fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Home.Sheet).padding(20.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text(text, style = ink(16f).copy(textAlign = androidx.compose.ui.text.style.TextAlign.Center))
+            Text(tr(text), style = ink(16f).copy(textAlign = androidx.compose.ui.text.style.TextAlign.Center))
             Spacer(Modifier.height(20.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Box(
@@ -1560,7 +1562,7 @@ private fun HomeConfirm(text: String, confirm: String, onDismiss: () -> Unit, on
                 Box(
                     Modifier.weight(1f).height(44.dp).clip(RoundedCornerShape(6.dp)).background(Palette.Accent).clickable(onClick = onConfirm),
                     contentAlignment = Alignment.Center,
-                ) { Text(confirm, style = ink(15f, FontWeight.Medium, Color.White)) }
+                ) { Text(tr(confirm), style = ink(15f, FontWeight.Medium, Palette.OnAccent)) }
             }
         }
     }

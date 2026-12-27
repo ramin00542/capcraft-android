@@ -99,6 +99,7 @@ fun StabilizePanel(vm: EditorViewModel) {
         Spacer(Modifier.height(22.dp))
         StopSlider(level, LEVELS.size, enabled = progress == null, onChoose = ::choose)
         Spacer(Modifier.height(10.dp))
+        androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) {
         Box(Modifier.fillMaxWidth().padding(horizontal = 20.dp).height(20.dp)) {
             LEVELS.forEachIndexed { i, label ->
                 val align = when (i) {
@@ -107,11 +108,12 @@ fun StabilizePanel(vm: EditorViewModel) {
                     else -> BiasAlignment(-1f + 2f * i / (LEVELS.size - 1), 0f)
                 }
                 Text(
-                    label,
+                    tr(label),
                     style = Type.Small.copy(color = if (i == level) Palette.Text else Palette.TextSecondary, fontSize = 13.sp),
                     modifier = Modifier.align(align),
                 )
             }
+        }
         }
         val p = progress
         Spacer(Modifier.height(14.dp))
@@ -119,7 +121,7 @@ fun StabilizePanel(vm: EditorViewModel) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(trf("Steadying… %d%%", (p * 100).roundToInt())), style = Type.Small.copy(color = Palette.Text), modifier = Modifier.weight(1f))
                 Text(
-                    "Cancel",
+                    tr("Cancel"),
                     style = Type.Small.copy(color = Palette.Text),
                     modifier = Modifier.clickable { runCatching { cancelStabilize() } }.padding(8.dp),
                 )
