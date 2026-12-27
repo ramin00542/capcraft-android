@@ -1150,7 +1150,6 @@ fn decode_worker(playback: &Arc<Playback>) {
                 .join(format!("{temporary}.wav"));
             let _ = std::fs::remove_file(path);
         }
-        }
         locked(&playback.decoding).remove(&job.key);
         playback.resync();
     }
@@ -1623,7 +1622,6 @@ fn supervise_stream(
                             log::info!("audio device changed to {current}; rebuilding");
                             break;
                         }
-                    }
                     }
                 }
                 // `_stream` drops here, releasing the device before rebuild.
