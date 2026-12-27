@@ -575,7 +575,7 @@ impl Transcriber {
             },
         )
         .map_err(|error| error.to_string())?;
-        let samples = decoder.collect_f32().map_err(|error| error.to_string())?;
+        let mut samples = decoder.collect_f32().map_err(|error| error.to_string())?;
         if samples.is_empty() {
             return Err("nothing to transcribe: the clip has no audio".to_owned());
         }
@@ -653,6 +653,11 @@ impl Transcriber {
             });
         });
 
+        // Quiet speech is lifted before whisper hears it: a clip recorded
+        // far from the microphone came back "no speech found" (#82),
+        // though the words were there, just small.
+        lift_quiet(&mut samples);
+
         // Where the speech is, for timing the captions; see `VAD_MODEL`.
         // Without it the captions come out as whisper timed them.
         let speech = speech_spans(dirs, &samples, threads);
@@ -692,6 +697,22 @@ impl Transcriber {
     /// Whether a transcription is running.
     pub fn is_busy(&self) -> bool {
         self.gate.is_busy()
+    }
+}
+
+/// Lifts quiet audio toward full scale, in place: when the loudest
+/// sample is under a quarter of full scale, everything is scaled so the
+/// peak lands near 0.9, but never by more than 16x - past that it is
+/// mostly noise being amplified. Audio already loud enough, and pure
+/// silence, are left exactly as they were.
+fn lift_quiet(samples: &mut [f32]) {
+    let peak = samples.iter().fold(0.0f32, |peak, s| peak.max(s.abs()));
+    if peak <= 0.0 || peak >= 0.25 {
+        return;
+    }
+    let gain = (0.9 / peak).min(16.0);
+    for sample in samples.iter_mut() {
+        *sample = (*sample * gain).clamp(-1.0, 1.0);
     }
 }
 
@@ -759,6 +780,26 @@ mod tests {
         // Over no detected speech, or with no detector: whisper's times.
         assert_eq!(on_speech(40.0, 45.0, &speech), (40.0, 45.0));
         assert_eq!(on_speech(0.0, 7.0, &[]), (0.0, 7.0));
+    }
+
+    #[test]
+    fn quiet_speech_is_lifted_and_loud_audio_is_left_alone() {
+        let mut quiet = vec![0.01, -0.05, 0.02];
+        lift_quiet(&mut quiet);
+        assert!((quiet[1] + 0.9).abs() < 1e-6, "{quiet:?}");
+
+        // Very quiet: the gain is capped, so noise is not blown up.
+        let mut faint = vec![0.001, -0.002];
+        lift_quiet(&mut faint);
+        assert!((faint[1] + 0.032).abs() < 1e-6, "{faint:?}");
+
+        let mut loud = vec![0.5, -0.8];
+        lift_quiet(&mut loud);
+        assert_eq!(loud, vec![0.5, -0.8]);
+
+        let mut silence = vec![0.0, 0.0];
+        lift_quiet(&mut silence);
+        assert_eq!(silence, vec![0.0, 0.0]);
     }
 
     #[test]
