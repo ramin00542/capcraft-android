@@ -85,6 +85,7 @@ private fun multiTools(vm: EditorViewModel): List<Tool> {
             vm.panel = Panel.Text(null)
         },
         divider("d-multi"),
+        Tool("merge", "Merge clips", LucideIcons.Blend, enabled = chosen.size >= 2) { vm.consolidateChosen() },
         Tool("delete", "Delete", LucideIcons.Trash2, enabled = chosen.isNotEmpty()) {
             vm.edit { delete(chosen.toList()) }
             vm.chosen = null
@@ -371,7 +372,7 @@ private fun clipTools(vm: EditorViewModel, clip: ClipView, row: RowKind, pickers
     val duplicate = Tool("duplicate", "Duplicate", LucideIcons.Copy) { vm.edit(select = { it.createdId.ifEmpty { null } }) { duplicate(clip.id) } }
     // the curve between keyframes needs two of them
     val graphs = Tool("graphs", "Graphs", LucideIcons.Spline, enabled = clip.keysUs.distinct().size >= 2) { vm.panel = Panel.Graphs }
-    val layer = Tool("layer", "Layers", LucideIcons.Layers) { vm.panel = Panel.Layer }
+    val layer = Tool("layer", "Layers", LucideIcons.Blend) { vm.panel = Panel.Layer }
     if (clip.kind == "image" && row == RowKind.TEXT) {
         // a sticker, in the reference's order: another sticker set apart, the clip's edits, then the rest
         return listOfNotNull(
@@ -430,7 +431,7 @@ private fun clipTools(vm: EditorViewModel, clip: ClipView, row: RowKind, pickers
             val ownSound = video && (clip.audible || clip.muted) && !vm.extracted(clip)
             if (ownSound) add(Tool("volume", "Volume", LucideIcons.Volume2) { vm.panel = Panel.Volume })
             // how an overlay mixes with what is under it, under the reference's name for it
-            if (!main) add(Tool("blend", "Splice", LucideIcons.Layers2) { vm.panel = Panel.Blend })
+            if (!main) add(Tool("blend", "Splice", LucideIcons.Blend2) { vm.panel = Panel.Blend })
             if (main) {
                 add(Tool("animation", "Animations", LucideIcons.SquarePlay) { vm.panel = Panel.Animation })
                 add(Tool("effects", "Effects", LucideIcons.Star) { vm.clipLevel = "effects" })
@@ -467,7 +468,7 @@ private fun clipTools(vm: EditorViewModel, clip: ClipView, row: RowKind, pickers
             if (video) add(Tool("motionblur", "Motion blur", LucideIcons.Wind) { vm.panel = Panel.MotionBlur })
             add(divider("d-shape"))
             add(Tool("transform", "Transform", LucideIcons.Crop) { vm.clipLevel = "transform" })
-            if (!main) add(Tool("layer", "Layer", LucideIcons.Layers) { vm.panel = Panel.Layer })
+            if (!main) add(Tool("layer", "Layer", LucideIcons.Blend) { vm.panel = Panel.Layer })
             add(Tool("autoreframe", "Auto reframe", LucideIcons.Ratio) { vm.panel = Panel.AutoReframe })
             if (video) {
                 add(Tool("stabilize", "Stabilize", LucideIcons.Vibrate) { vm.panel = Panel.Stabilize })
@@ -567,7 +568,7 @@ private fun clipTools(vm: EditorViewModel, clip: ClipView, row: RowKind, pickers
             },
             duplicate,
             split,
-            Tool("layer", "Layer", LucideIcons.Layers) { vm.panel = Panel.Layer },
+            Tool("layer", "Layer", LucideIcons.Blend) { vm.panel = Panel.Layer },
             delete,
         ) else listOf(
             // an effect: its settings, another in its place, and what it treats
@@ -576,7 +577,7 @@ private fun clipTools(vm: EditorViewModel, clip: ClipView, row: RowKind, pickers
             duplicate,
             Tool("object", "Object", LucideIcons.Database) { vm.panel = Panel.EffectObject },
             delete,
-            Tool("layer", "Layer", LucideIcons.Layers) { vm.panel = Panel.Layer },
+            Tool("layer", "Layer", LucideIcons.Blend) { vm.panel = Panel.Layer },
         )
     }
 }

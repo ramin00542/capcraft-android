@@ -1144,6 +1144,25 @@ class EditorViewModel(app: Application, val path: String) : AndroidViewModel(app
         }
     }
 
+    /** Merges the multi-selected clips into one rendered clip; one Undo brings them back. */
+    fun consolidateChosen() {
+        val s = session ?: return
+        val ids = chosen?.toList().orEmpty()
+        if (ids.size < 2) return
+        viewModelScope.launch {
+            busy = "Merging"
+            val result = withContext(Threads.commands) { runCatching { s.consolidate(ids) } }
+            busy = null
+            result.onSuccess {
+                timeline = it
+                chosen = null
+                selected = it.createdId.ifEmpty { null }
+                scheduleSave()
+                message = "Clips merged - Undo brings them back"
+            }.onFailure { fail(it) }
+        }
+    }
+
     /** Adds a title at the playhead, selects it and hands its id to [onCreated]. */
     fun addText(style: JSONObject, durationUs: Long = 3_000_000, onCreated: (String) -> Unit = {}) {
         edit(select = { v -> v.createdId.ifEmpty { null }?.also(onCreated) }) { addText(playhead, durationUs, style.toString()) }
