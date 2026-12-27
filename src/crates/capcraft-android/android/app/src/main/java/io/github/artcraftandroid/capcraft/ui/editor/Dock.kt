@@ -366,6 +366,8 @@ private fun clipTools(vm: EditorViewModel, clip: ClipView, row: RowKind, pickers
     val split = Tool("split", "Split", LucideIcons.SquareSplitHorizontal) {
         if (inside) vm.edit { split(listOf(clip.id), vm.playhead) } else vm.message = "Move the playhead inside the clip to split it"
     }
+    val trimStart = Tool("trimstart", "Trim start to playhead", LucideIcons.ArrowLeftToLine) { vm.trimToPlayhead(clip, head = true) }
+    val trimEnd = Tool("trimend", "Trim end to playhead", LucideIcons.ArrowRightToLine) { vm.trimToPlayhead(clip, head = false) }
     val delete = Tool("delete", "Delete", LucideIcons.Trash) {
         vm.edit { delete(listOf(clip.id)) }
         vm.select(null)
@@ -427,6 +429,8 @@ private fun clipTools(vm: EditorViewModel, clip: ClipView, row: RowKind, pickers
                 add(divider("d-addoverlay"))
             }
             add(split)
+            add(trimStart)
+            add(trimEnd)
             // a picture with no sound of its own (none recorded, or taken out to a track) has no
             // Volume, and its Delete comes after Speed, as the reference lays such a clip's bar out
             val ownSound = video && (clip.audible || clip.muted) && !vm.extracted(clip)
@@ -511,6 +515,8 @@ private fun clipTools(vm: EditorViewModel, clip: ClipView, row: RowKind, pickers
             },
             divider("d-record"),
             split,
+            trimStart,
+            trimEnd,
             Tool("volume", "Volume", LucideIcons.Volume2) { vm.panel = Panel.Volume },
             duplicate,
             delete,
@@ -537,6 +543,8 @@ private fun clipTools(vm: EditorViewModel, clip: ClipView, row: RowKind, pickers
             },
             divider("d-addtext"),
             split,
+            trimStart,
+            trimEnd,
             Tool("style", "Style", LucideIcons.ALargeSmall) { vm.panel = if (clip.kind == "shape") Panel.ShapeStyle else Panel.Text(clip.id) },
             Tool("animation", "Animations", LucideIcons.SquarePlay) { vm.panel = Panel.Animation },
             delete,

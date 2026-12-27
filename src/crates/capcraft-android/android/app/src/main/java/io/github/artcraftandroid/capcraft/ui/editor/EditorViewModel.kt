@@ -1145,6 +1145,22 @@ class EditorViewModel(app: Application, val path: String) : AndroidViewModel(app
         }
     }
 
+    /** Trims or extends [clip]'s start ([head]) or end to the playhead, as one undo step. */
+    fun trimToPlayhead(clip: ClipView, head: Boolean) {
+        val delta = if (head) playhead - clip.startUs else playhead - (clip.startUs + clip.durationUs)
+        if (delta == 0L) {
+            message = "The playhead is already at that edge"
+            return
+        }
+        // keep at least a sliver of the clip when trimming inward
+        val inward = if (head) delta else -delta
+        if (inward >= clip.durationUs - 30_000) {
+            message = "Move the playhead inside the clip to trim it"
+            return
+        }
+        edit(select = { clip.id }) { trim(clip.id, head, delta) }
+    }
+
     /** Cuts quiet stretches of at least [thresholdUs] out of the main track directly, no transcript needed. */
     fun removeSilence(thresholdUs: Long) {
         val s = session ?: return

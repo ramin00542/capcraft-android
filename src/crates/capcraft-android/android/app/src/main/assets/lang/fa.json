@@ -456,6 +456,10 @@
     "Cuts quiet stretches out of the main track. One Undo brings them back.": "بخش‌های ساکت خط اصلی را می‌بُرد. با یک Undo برمی‌گردند.",
     "Shorter cuts more pauses; longer only cuts long silences.": "عدد کوچک‌تر مکث‌های بیشتری را می‌بُرد؛ بزرگ‌تر فقط سکوت‌های طولانی را.",
     "Removing silence": "در حال حذف سکوت",
-    "Silence removed - Undo brings it back": "سکوت حذف شد؛ با Undo برمی‌گردد"
+    "Silence removed - Undo brings it back": "سکوت حذف شد؛ با Undo برمی‌گردد",
+    "Trim start to playhead": "برش شروع تا پلی‌هد",
+    "Trim end to playhead": "برش پایان تا پلی‌هد",
+    "The playhead is already at that edge": "پلی‌هد همین حالا روی همان لبه است",
+    "Move the playhead inside the clip to trim it": "برای برش، پلی‌هد را داخل کلیپ ببر"
   }
 }

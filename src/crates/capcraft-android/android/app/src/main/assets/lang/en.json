@@ -456,6 +456,10 @@
     "Cuts quiet stretches out of the main track. One Undo brings them back.": "Cuts quiet stretches out of the main track. One Undo brings them back.",
     "Shorter cuts more pauses; longer only cuts long silences.": "Shorter cuts more pauses; longer only cuts long silences.",
     "Removing silence": "Removing silence",
-    "Silence removed - Undo brings it back": "Silence removed - Undo brings it back"
+    "Silence removed - Undo brings it back": "Silence removed - Undo brings it back",
+    "Trim start to playhead": "Trim start to playhead",
+    "Trim end to playhead": "Trim end to playhead",
+    "The playhead is already at that edge": "The playhead is already at that edge",
+    "Move the playhead inside the clip to trim it": "Move the playhead inside the clip to trim it"
   }
 }

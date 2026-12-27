@@ -456,6 +456,10 @@
     "Cuts quiet stretches out of the main track. One Undo brings them back.": "يقطع الأجزاء الصامتة من المسار الرئيسي. تراجع واحد يعيدها.",
     "Shorter cuts more pauses; longer only cuts long silences.": "الأقصر يقطع توقفات أكثر؛ الأطول يقطع الصمت الطويل فقط.",
     "Removing silence": "جارٍ إزالة الصمت",
-    "Silence removed - Undo brings it back": "تمت إزالة الصمت؛ التراجع يعيده"
+    "Silence removed - Undo brings it back": "تمت إزالة الصمت؛ التراجع يعيده",
+    "Trim start to playhead": "قص البداية حتى رأس التشغيل",
+    "Trim end to playhead": "قص النهاية حتى رأس التشغيل",
+    "The playhead is already at that edge": "رأس التشغيل عند تلك الحافة بالفعل",
+    "Move the playhead inside the clip to trim it": "حرّك رأس التشغيل داخل المقطع لقصه"
   }
 }
