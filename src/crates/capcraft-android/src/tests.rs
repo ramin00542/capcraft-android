@@ -1905,6 +1905,9 @@ fn still(name: &str, width: u32, height: u32) -> String {
         .expect("a header")
         .write_image_data(&vec![128; (width * height * 3) as usize])
         .expect("written");
+    path.to_string_lossy().into_owned()
+}
+
 /// A small grey picture on disk, so a test has two files of its own.
 fn picture(name: &str) -> String {
     let path = std::env::temp_dir().join(format!("capcraft-{}-{name}.bmp", std::process::id()));
@@ -1982,6 +1985,9 @@ fn wide_pictures_fill_a_tall_frame_in_one_step() {
     assert!((scale(&view, 0) - 1.0).abs() < 1e-6);
     assert!((scale(&view, 1) - 16.0 / 9.0).abs() < 1e-3);
     delete_project(made.path).expect("deleted");
+}
+
+#[test]
 fn a_look_is_pasted_without_the_clips_own_placing() {
     start();
     let made = create_project("Looks".to_owned(), 1080, 1920, 30).expect("made");
