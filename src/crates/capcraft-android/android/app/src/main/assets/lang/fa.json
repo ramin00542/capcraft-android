@@ -399,6 +399,11 @@
     "Target size": "حجم هدف",
     "Under %d MB": "زیر %d مگابایت",
     "This size is very small for this length: quality will drop a lot": "این حجم برای این مدت خیلی کم است: کیفیت خیلی افت می‌کند",
-    "Suggested for this video: %s": "پیشنهاد برای این ویدیو: %s"
+    "Suggested for this video: %s": "پیشنهاد برای این ویدیو: %s",
+    "General": "عمومی",
+    "Storage": "حافظه",
+    "About": "درباره",
+    "Preview proxies": "پروکسی‌های پیش‌نمایش",
+    "Clear preview proxies? Playback may lag until they are made again; projects are kept.": "پروکسی‌های پیش‌نمایش پاک شوند؟ تا ساخته‌شدن دوباره ممکن است پخش لگ داشته باشد؛ پروژه‌ها می‌مانند."
   }
 }

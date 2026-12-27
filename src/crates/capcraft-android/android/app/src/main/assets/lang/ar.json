@@ -399,6 +399,11 @@
     "Target size": "الحجم المستهدف",
     "Under %d MB": "أقل من %d ميغابايت",
     "This size is very small for this length: quality will drop a lot": "هذا الحجم صغير جداً لهذه المدة: ستنخفض الجودة كثيراً",
-    "Suggested for this video: %s": "المقترح لهذا الفيديو: %s"
+    "Suggested for this video: %s": "المقترح لهذا الفيديو: %s",
+    "General": "عام",
+    "Storage": "التخزين",
+    "About": "حول",
+    "Preview proxies": "نسخ المعاينة",
+    "Clear preview proxies? Playback may lag until they are made again; projects are kept.": "حذف نسخ المعاينة؟ قد يتقطع التشغيل حتى تُصنع من جديد؛ المشاريع تبقى."
   }
 }

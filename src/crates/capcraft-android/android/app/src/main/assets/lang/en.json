@@ -399,6 +399,11 @@
     "Target size": "Target size",
     "Under %d MB": "Under %d MB",
     "This size is very small for this length: quality will drop a lot": "This size is very small for this length: quality will drop a lot",
-    "Suggested for this video: %s": "Suggested for this video: %s"
+    "Suggested for this video: %s": "Suggested for this video: %s",
+    "General": "General",
+    "Storage": "Storage",
+    "About": "About",
+    "Preview proxies": "Preview proxies",
+    "Clear preview proxies? Playback may lag until they are made again; projects are kept.": "Clear preview proxies? Playback may lag until they are made again; projects are kept."
   }
 }

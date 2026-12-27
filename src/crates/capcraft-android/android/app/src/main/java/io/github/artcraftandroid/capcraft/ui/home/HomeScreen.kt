@@ -1070,22 +1070,46 @@ private fun SettingsTab(
         activePack.nativeName
     }
     var cache by remember { mutableStateOf<Long?>(null) }
+    var proxies by remember { mutableStateOf<Long?>(null) }
     var clearing by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { cache = withContext(Threads.commands) { cacheSize(context) } }
+    var clearingProxies by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        cache = withContext(Threads.commands) { cacheSize(context) }
+        proxies = withContext(Threads.commands) { proxySize(context) }
+    }
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(tr("Settings"), style = ink(22f, FontWeight.Bold))
         }
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
+            SettingSection(tr("General"))
             SettingRow(tr("Language"), langValue, showChevron = true, onClick = onLanguage)
             var previewQuality by remember { mutableStateOf(io.github.artcraftandroid.capcraft.ui.PreviewQuality.selected(context)) }
             SettingRow(tr("Preview quality"), if (previewQuality == "auto") tr("Auto") else previewQuality + "p", showChevron = true) {
                 previewQuality = io.github.artcraftandroid.capcraft.ui.PreviewQuality.next(context)
             }
+            SettingSection(tr("Storage"))
+            SettingRow(tr("Preview proxies"), proxies?.let(::size) ?: "") { clearingProxies = true }
             SettingRow(tr("Clear cache"), cache?.let(::size) ?: "") { clearing = true }
+            SettingSection(tr("About"))
             SettingRow(tr("Licences"), null, onClick = onLicences)
             SettingRow(tr("About CapCraft"), null, onClick = onAbout)
             SettingRow(tr("Version"), version, onClick = null)
+        }
+    }
+    if (clearingProxies) {
+        HomeConfirm(
+            text = tr("Clear preview proxies? Playback may lag until they are made again; projects are kept."),
+            confirm = tr("Clear"),
+            onDismiss = { clearingProxies = false },
+        ) {
+            clearingProxies = false
+            scope.launch {
+                val freed = withContext(Threads.commands) { clearProxies(context) }
+                proxies = withContext(Threads.commands) { proxySize(context) }
+                cache = withContext(Threads.commands) { cacheSize(context) }
+                onCleared(AppLanguage.translate("Cleared %s", size(freed)))
+            }
         }
     }
     if (clearing) {
@@ -1106,6 +1130,16 @@ private fun SettingsTab(
 
 private fun appVersion(context: android.content.Context): String =
     runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: ""
+
+/** A settings section heading. */
+@Composable
+private fun SettingSection(title: String) {
+    Text(
+        title,
+        style = ink(13f, FontWeight.Bold, color = Home.Muted),
+        modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 4.dp),
+    )
+}
 
 /** One settings row: the label, then a value or (when it opens something) a chevron. */
 @Composable
@@ -1368,6 +1402,26 @@ private fun clearCaches(context: android.content.Context): Long {
     context.cacheDir.listFiles().orEmpty().filter { it.name != "exports" }.forEach { freed += sizeOf(it); it.deleteRecursively() }
     java.io.File(context.filesDir, "projects").listFiles().orEmpty().forEach { p ->
         java.io.File(p, "cache").listFiles().orEmpty().filterNot(::kept).forEach { freed += sizeOf(it); it.deleteRecursively() }
+    }
+    return freed
+}
+
+/** How much the preview proxies take: the regenerable copies playback reads instead of full-size originals. */
+private fun proxySize(context: android.content.Context): Long {
+    fun sizeOf(f: java.io.File): Long = if (f.isDirectory) f.listFiles().orEmpty().sumOf { sizeOf(it) } else f.length()
+    return java.io.File(context.filesDir, "projects").listFiles().orEmpty().sumOf { p ->
+        sizeOf(java.io.File(p, "cache/proxy"))
+    }
+}
+
+/** Deletes only the preview proxies; they are made again when a project plays. */
+private fun clearProxies(context: android.content.Context): Long {
+    fun sizeOf(f: java.io.File): Long = if (f.isDirectory) f.listFiles().orEmpty().sumOf { sizeOf(it) } else f.length()
+    var freed = 0L
+    java.io.File(context.filesDir, "projects").listFiles().orEmpty().forEach { p ->
+        val dir = java.io.File(p, "cache/proxy")
+        freed += sizeOf(dir)
+        dir.deleteRecursively()
     }
     return freed
 }
