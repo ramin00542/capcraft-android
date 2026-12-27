@@ -734,8 +734,8 @@ class EditorViewModel(app: Application, val path: String) : AndroidViewModel(app
     var exportMbps: Double? by mutableStateOf(null)
     /** The compression level chosen ("high", "balanced", "small", "target50"...), or null. */
     var exportCompression: String? by mutableStateOf(null)
-    /** The export uses HEVC (smaller file) rather than H.264 (plays everywhere). */
-    var exportHevc by mutableStateOf(false)
+    /** The export codec by the engine's name: "h264" plays everywhere, "hevc" is smaller, "av1" smallest where the phone encodes it. */
+    var exportCodec by mutableStateOf("h264")
     /** The export settings sheet is down. */
     var exportSheet by mutableStateOf(false)
     /** The export makes a GIF rather than a video. */

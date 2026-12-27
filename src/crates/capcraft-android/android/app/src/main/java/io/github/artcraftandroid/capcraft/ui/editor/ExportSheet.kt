@@ -198,16 +198,17 @@ fun ExportSheet(vm: EditorViewModel, onExport: () -> Unit) {
                     }
                 }
             }
-            // codec: H.264 plays everywhere; HEVC is smaller (idea from CapCraft Pro).
-            // Either way the engine retries with the other codec if one fails.
+            // codec: H.264 plays everywhere; HEVC is smaller; AV1 (Concat's
+            // engine) smallest where the phone has an encoder. The engine
+            // retries with a safer codec if the chosen one fails.
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(tr("Codec"), style = Type.Body.copy(fontSize = 16.sp, color = Palette.DockText), modifier = Modifier.weight(1f))
-                listOf(false to "H.264", true to "HEVC").forEach { (hevc, label) ->
-                    val active = vm.exportHevc == hevc
+                listOf("h264" to "H.264", "hevc" to "HEVC", "av1" to "AV1").forEach { (codec, label) ->
+                    val active = vm.exportCodec == codec
                     Box(
                         Modifier.height(36.dp).clip(RoundedCornerShape(8.dp))
                             .background(if (active) Palette.Accent else Palette.Chip)
-                            .clickable { vm.exportHevc = hevc }.padding(horizontal = 14.dp),
+                            .clickable { vm.exportCodec = codec }.padding(horizontal = 14.dp),
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(label, style = Type.Small.copy(fontSize = 13.sp, color = if (active) Palette.OnAccent else Palette.DockText), maxLines = 1)
@@ -243,7 +244,7 @@ fun ExportSheet(vm: EditorViewModel, onExport: () -> Unit) {
                                 val sugg = suggestedBitrateKbps(d[0], d[1], targetFps.toUInt()).toInt()
                                 vm.exportResolution = targetRes
                                 vm.exportFps = targetFps
-                                vm.exportHevc = true
+                                vm.exportCodec = "hevc"
                                 vm.exportMbps = ((sugg * factor).roundToInt().coerceAtLeast(300)) / 1000.0
                                 vm.exportCompression = key
                             },
@@ -272,7 +273,7 @@ fun ExportSheet(vm: EditorViewModel, onExport: () -> Unit) {
                                 val sugg = suggestedBitrateKbps(d[0], d[1], capFps.toUInt()).toInt()
                                 vm.exportResolution = capRes
                                 vm.exportFps = capFps
-                                vm.exportHevc = true
+                                vm.exportCodec = "hevc"
                                 vm.exportMbps = budget.coerceIn(300, sugg) / 1000.0
                                 vm.exportCompression = key
                             }
