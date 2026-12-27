@@ -379,19 +379,24 @@ fn even(width: u32, height: u32) -> (u32, u32) {
 }
 
 /// The level a source of `source` is decoded at to cover `cover`: the
-/// source halved as many times as still covers it on both sides. A source
-/// no bigger than the cover is decoded at its own size; nothing is ever
-/// decoded larger than the file.
+/// source scaled down to just cover it, aspect kept. A source no bigger
+/// than the cover is decoded at its own size; nothing is ever decoded
+/// larger than the file.
+///
+/// This used to halve repeatedly, which overshot badly: a 1080p clip in
+/// a 720p preview decoded, converted, cached and uploaded at full 1080p
+/// (2.25x the pixels) because half of it no longer covered. Fitting
+/// exactly cuts every later stage of the preview pipeline with it.
 fn level_for(source: (u32, u32), cover: (u32, u32)) -> (u32, u32) {
-    let (mut width, mut height) = even(source.0, source.1);
-    loop {
-        let (half_w, half_h) = even(width / 2, height / 2);
-        if half_w < cover.0 || half_h < cover.1 || (half_w, half_h) == (width, height) {
-            break;
-        }
-        (width, height) = (half_w, half_h);
+    let (width, height) = even(source.0, source.1);
+    if width <= cover.0 && height <= cover.1 {
+        return (width, height);
     }
-    (width, height)
+    let scale = (f64::from(cover.0) / f64::from(width))
+        .max(f64::from(cover.1) / f64::from(height))
+        .min(1.0);
+    let side = |px: u32| (((f64::from(px) * scale).ceil() as u32) & !1).max(2);
+    (side(width).min(width), side(height).min(height))
 }
 
 /// One warm reader: a decoder plus where its *next* frame will land.
@@ -1460,14 +1465,14 @@ pub(crate) mod tests {
         );
     }
 
-    /// The level is the source halved while it still covers the request,
-    /// never smaller than the request and never larger than the source.
+    /// The level is the source fitted to just cover the request, never
+    /// smaller than the request and never larger than the source.
     #[test]
-    fn a_level_is_the_source_halved_while_it_still_covers() {
+    fn a_level_is_the_source_fitted_to_cover() {
         assert_eq!(level_for((1920, 1080), (960, 540)), (960, 540));
         assert_eq!(level_for((3840, 2160), (960, 540)), (960, 540));
-        assert_eq!(level_for((1920, 1080), (1280, 720)), (1920, 1080));
-        assert_eq!(level_for((1920, 1080), (1000, 500)), (1920, 1080));
+        assert_eq!(level_for((1920, 1080), (1280, 720)), (1280, 720));
+        assert_eq!(level_for((1920, 1080), (1000, 500)), (1000, 562));
         assert_eq!(
             level_for((640, 360), (1280, 720)),
             (640, 360),
