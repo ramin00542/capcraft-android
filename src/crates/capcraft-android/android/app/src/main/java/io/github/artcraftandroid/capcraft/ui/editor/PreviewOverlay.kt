@@ -105,8 +105,19 @@ fun PreviewOverlay(vm: EditorViewModel, modifier: Modifier) {
     val turnIcon = androidx.compose.ui.graphics.vector.rememberVectorPainter(io.github.artcraftandroid.capcraft.ui.LucideIcons.RotateCwSquare)
     val copyIcon = androidx.compose.ui.graphics.vector.rememberVectorPainter(io.github.artcraftandroid.capcraft.ui.LucideIcons.Copy)
 
-    /** Sends a transform to the engine: a keyed clip by its key at the playhead, added there if missing. */
-    fun push(next: ClipBox) {
+    var lastPushAt = 0L
+
+    /**
+     * Sends a transform to the engine: a keyed clip by its key at the playhead, added there if missing.
+     * Throttled to about 30 a second while dragging (the outline itself is drawn locally at full
+     * rate), so the command queue never lags behind the finger; the final position is forced.
+     */
+    fun push(next: ClipBox, force: Boolean = false) {
+        val now = android.os.SystemClock.uptimeMillis()
+        if (!force && now - lastPushAt < 33L) return
+        lastPushAt = now
+        // frames made while dragging use the light scrub copy, exact frame at rest
+        vm.scrubbedAt = now
         val clip = vm.clip(next.clipId)
         if (clip != null && clip.keysUs.isNotEmpty()) {
             val at = ((vm.playhead - clip.startUs).toDouble() / clip.durationUs.coerceAtLeast(1)).coerceIn(0.0, 1.0)
@@ -172,7 +183,7 @@ fun PreviewOverlay(vm: EditorViewModel, modifier: Modifier) {
                             push(next)
                             change.consume()
                         }
-                        if (turned) vm.endGesture()
+                        if (turned) { live?.let { push(it, force = true) }; vm.endGesture() }
                         live = null
                         return@awaitEachGesture
                     }
@@ -262,6 +273,7 @@ fun PreviewOverlay(vm: EditorViewModel, modifier: Modifier) {
                         }
                         vm.pickColor = null
                     } else if (moved) {
+                        live?.let { push(it, force = true) }
                         vm.endGesture()
                     } else {
                         // a tap: what is under the finger, or nothing

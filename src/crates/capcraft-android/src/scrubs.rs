@@ -58,6 +58,17 @@ pub(crate) fn see_to(session: &Session, seen: &mut HashSet<String>) {
                 video.range,
                 video.hdr,
             );
+            // and its playback proxy: without this the proxy machinery
+            // existed but was never switched on for Android, so playback
+            // always decoded the original file
+            concat_host::proxy::ensure(
+                project,
+                &video.path,
+                video.width,
+                video.height,
+                video.range,
+                video.hdr,
+            );
         }
     }
 }

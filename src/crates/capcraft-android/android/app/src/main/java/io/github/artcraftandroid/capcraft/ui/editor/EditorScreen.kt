@@ -309,9 +309,11 @@ fun Preview(vm: EditorViewModel, modifier: Modifier) {
         val boxH = with(density) { maxHeight.toPx() }
         val aspect = t.width.toFloat() / t.height.toFloat().coerceAtLeast(1f)
         val (shownW, shownH) = if (boxW / boxH > aspect) (boxH * aspect) to boxH else boxW to (boxW / aspect)
-        // the frame the engine draws: the shown size, at most 720 on its short side, so
-        // high-resolution clips preview smoothly on mid-range phones (export is unaffected)
-        val cap = min(1f, 720f / min(shownW, shownH).coerceAtLeast(1f))
+        // the frame the engine draws: the shown size, capped on its short side by the
+        // preview-quality setting (Auto: 540 on mid-range phones, 720 on stronger ones),
+        // so high-resolution clips preview smoothly (export is unaffected)
+        val qualityCap = io.github.artcraftandroid.capcraft.ui.PreviewQuality.capPx(androidx.compose.ui.platform.LocalContext.current)
+        val cap = min(1f, qualityCap / min(shownW, shownH).coerceAtLeast(1f))
         val frameW = ((shownW * cap).roundToInt() / 2 * 2).coerceAtLeast(2)
         val frameH = ((shownH * cap).roundToInt() / 2 * 2).coerceAtLeast(2)
         val image = rememberFrames(vm, frameW, frameH)
