@@ -377,9 +377,15 @@ fun CapSlider(
                             return@Canvas
                         }
                         drawLine(Color(0xFF4A4A4A), androidx.compose.ui.geometry.Offset(0f, y), androidx.compose.ui.geometry.Offset(size.width, y), size.height, cap = androidx.compose.ui.graphics.StrokeCap.Round)
-                        drawLine(Palette.Accent, androidx.compose.ui.geometry.Offset(size.width * zero, y), androidx.compose.ui.geometry.Offset(size.width * fraction, y), size.height, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                        // The Material slider mirrors in RTL (minimum at the
+                        // right); the canvas does not, so map fractions to
+                        // physical x the same way or the fill runs opposite
+                        // the thumb in Persian.
+                        val rtl = layoutDirection == androidx.compose.ui.unit.LayoutDirection.Rtl
+                        fun xOf(f: Float) = size.width * if (rtl) 1f - f else f
+                        drawLine(Palette.Accent, androidx.compose.ui.geometry.Offset(xOf(zero), y), androidx.compose.ui.geometry.Offset(xOf(fraction), y), size.height, cap = androidx.compose.ui.graphics.StrokeCap.Round)
                         if (centred) {
-                            val x = size.width * zero
+                            val x = xOf(zero)
                             drawLine(Palette.Accent, androidx.compose.ui.geometry.Offset(x, y - 5.dp.toPx()), androidx.compose.ui.geometry.Offset(x, y + 5.dp.toPx()), 1.5.dp.toPx())
                         }
                     }

@@ -264,6 +264,13 @@ private fun SettingSlider(title: String, hint: String, labels: List<String>, pos
         }
         Spacer(Modifier.height(12.dp))
         val last = (labels.size - 1).toFloat()
+        // The track is drawn and touched left-to-right; its numeric labels
+        // must sit under their stops the same way in RTL, or 480p reads at
+        // the 4K end in Persian.
+        androidx.compose.runtime.CompositionLocalProvider(
+            androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr,
+        ) {
+        Column {
         BoxWithConstraints(Modifier.fillMaxWidth().height(28.dp)) {
             val widthPx = constraints.maxWidth.toFloat()
             fun at(x: Float): Float {
@@ -301,6 +308,8 @@ private fun SettingSlider(title: String, hint: String, labels: List<String>, pos
                     modifier = Modifier.weight(1f),
                 )
             }
+        }
+        }
         }
     }
 }
