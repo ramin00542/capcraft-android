@@ -81,6 +81,7 @@ import io.github.artcraftandroid.capcraft.core.trashProject
 import io.github.artcraftandroid.capcraft.core.duplicateProject
 import io.github.artcraftandroid.capcraft.core.listProjects
 import io.github.artcraftandroid.capcraft.core.renameProject
+import io.github.artcraftandroid.capcraft.engine.ProjectBundle
 import io.github.artcraftandroid.capcraft.engine.Threads
 import io.github.artcraftandroid.capcraft.engine.clock
 import io.github.artcraftandroid.capcraft.engine.userMessage
@@ -246,6 +247,8 @@ fun HomeScreen(
     var showingTrash by remember { mutableStateOf(false) }
     var trashMenu by remember { mutableStateOf<ProjectSummary?>(null) }
     var purging by remember { mutableStateOf<ProjectSummary?>(null) }
+    /** A project file being packed or unpacked; the home screen waits under a spinner. */
+    var projectFileBusy by remember { mutableStateOf(false) }
 
     // the Projects tab, however it is reached, takes the mark of the project just edited off
     LaunchedEffect(tab) { if (tab == 1) JustEdited.path = null }
@@ -347,6 +350,60 @@ fun HomeScreen(
         }
     }
 
+    // A project file (.capcraft.zip) picked from Files becomes a new project
+    // of its own; an existing project is never overwritten.
+    val importProject = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        projectFileBusy = true
+        scope.launch {
+            val result = withContext(Threads.commands) {
+                runCatching {
+                    val existing = runCatching { listProjects() }.getOrDefault(emptyList())
+                    ProjectBundle.import(homeContext, uri, existing.map { it.name }.toSet()) { title ->
+                        AppLanguage.translate("%s (copy)", title)
+                    }
+                }
+            }
+            projectFileBusy = false
+            result.onSuccess { imported ->
+                message = if (imported.missing > 0) {
+                    AppLanguage.translate("%d files are missing from this project file", imported.missing)
+                } else {
+                    AppLanguage.translate("Project imported: %s", imported.name)
+                }
+                tab = 1
+                refresh++
+            }.onFailure { message = it.message ?: "Could not import the project file" }
+        }
+    }
+
+    /** Packs [p] into one project file and hands it to the share sheet. */
+    fun exportProject(p: ProjectSummary) {
+        projectFileBusy = true
+        scope.launch {
+            val result = withContext(Threads.commands) {
+                runCatching { ProjectBundle.export(homeContext, p.path, p.name.ifBlank { "project" }) }
+            }
+            projectFileBusy = false
+            result.onSuccess { exported ->
+                if (exported.missing > 0) {
+                    message = AppLanguage.translate("%d files are missing from this project file", exported.missing)
+                }
+                val uri = androidx.core.content.FileProvider.getUriForFile(
+                    homeContext, homeContext.packageName + ".files", exported.file,
+                )
+                val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                    type = "application/zip"
+                    putExtra(android.content.Intent.EXTRA_STREAM, uri)
+                    addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+                runCatching {
+                    homeContext.startActivity(android.content.Intent.createChooser(send, null))
+                }.onFailure { message = "Could not export the project file" }
+            }.onFailure { message = it.message ?: "Could not export the project file" }
+        }
+    }
+
     androidx.activity.compose.BackHandler(enabled = tab != 0 || managing != null || searching) {
         when {
             managing != null -> managing = null
@@ -404,6 +461,9 @@ fun HomeScreen(
                         showingTrash = showingTrash,
                         onShowTrash = { showingTrash = it; managing = null },
                         onTrashMenu = { trashMenu = it },
+                        onImport = {
+                            importProject.launch(arrayOf("application/zip", "application/octet-stream", "*/*"))
+                        },
                     )
                     else -> SettingsTab(
                         onLanguage = { language = true },
@@ -483,6 +543,7 @@ fun HomeScreen(
                         refresh++
                     }
                 },
+                onExport = { menuFor = null; exportProject(p) },
                 onDelete = { menuFor = null; deleting = p },
             )
         }
@@ -544,6 +605,15 @@ fun HomeScreen(
         if (about) AboutScreen(onBack = { about = false })
         if (licences) LicencesScreen(onBack = { licences = false })
         if (language) LanguageScreen(onBack = { language = false }, onNotice = { message = it })
+        if (projectFileBusy) {
+            Box(Modifier.fillMaxSize().background(Color(0x66000000)), contentAlignment = Alignment.Center) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    CircularProgressIndicator(color = Palette.Accent)
+                    Spacer(Modifier.height(12.dp))
+                    Text(tr("Preparing project file..."), style = ink(15f, color = Color.White))
+                }
+            }
+        }
         Toast(message) { message = null }
     }
 }
@@ -773,6 +843,7 @@ private fun ProjectsTab(
     showingTrash: Boolean,
     onShowTrash: (Boolean) -> Unit,
     onTrashMenu: (ProjectSummary) -> Unit,
+    onImport: () -> Unit,
 ) {
     var query by remember { mutableStateOf("") }
     // All, Video and Photo, as the reference's chips sort its projects
@@ -816,6 +887,9 @@ private fun ProjectsTab(
                     )
                 } else {
                     Text(tr("Projects"), style = ink(22f, FontWeight.Bold), modifier = Modifier.weight(1f))
+                    Box(Modifier.minimumInteractiveComponentSize().size(44.dp).clip(RoundedCornerShape(22.dp)).clickable(onClick = onImport), contentAlignment = Alignment.Center) {
+                        Glyph(LucideIcons.Upload, Home.Ink, size = 24.dp, description = "Import project file")
+                    }
                     Box(Modifier.minimumInteractiveComponentSize().size(44.dp).clip(RoundedCornerShape(22.dp)).clickable { onSearching(true) }, contentAlignment = Alignment.Center) {
                         Glyph(LucideIcons.Search, Home.Ink, size = 24.dp, description = "Search projects")
                     }
@@ -1544,7 +1618,7 @@ private fun TrashSheet(p: ProjectSummary, onDismiss: () -> Unit, onRestore: () -
 
 /** A project's menu: its cover and name at the top, then one row an action. */
 @Composable
-private fun ProjectSheet(p: ProjectSummary, onDismiss: () -> Unit, onRename: () -> Unit, onDuplicate: () -> Unit, onDelete: () -> Unit) {
+private fun ProjectSheet(p: ProjectSummary, onDismiss: () -> Unit, onRename: () -> Unit, onDuplicate: () -> Unit, onExport: () -> Unit, onDelete: () -> Unit) {
     val cover = rememberCover(p)
     Scrim(onDismiss, Alignment.BottomCenter) {
         Column(
@@ -1566,6 +1640,7 @@ private fun ProjectSheet(p: ProjectSummary, onDismiss: () -> Unit, onRename: () 
             Box(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp).height(1.dp).background(Home.Hairline))
             SheetRow(LucideIcons.Pencil, tr("Rename"), onRename)
             SheetRow(LucideIcons.Copy, tr("Duplicate"), onDuplicate)
+            SheetRow(LucideIcons.Download, tr("Export project file"), onExport)
             SheetRow(LucideIcons.Trash2, tr("Delete"), onDelete)
         }
     }
