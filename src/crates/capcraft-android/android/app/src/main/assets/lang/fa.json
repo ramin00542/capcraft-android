@@ -387,6 +387,10 @@
     "The exported file could not be saved to device storage.": "فایل خروجی در حافظه‌ی گوشی ذخیره نشد.",
     "No projects of this kind": "پروژه‌ای از این نوع نیست",
     "Minimal cropping": "برش حداقلی",
-    "Most stable": "پایدارترین"
+    "Most stable": "پایدارترین",
+    "Remove the %s language pack?": "پک زبان %s حذف شود؟",
+    "Could not save the template": "قالب ذخیره نشد",
+    "Cancel the export?": "اکسپورت لغو شود؟",
+    "Keep exporting": "ادامه‌ی اکسپورت"
   }
 }

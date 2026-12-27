@@ -387,6 +387,10 @@
     "The exported file could not be saved to device storage.": "The exported file could not be saved to device storage.",
     "No projects of this kind": "No projects of this kind",
     "Minimal cropping": "Minimal cropping",
-    "Most stable": "Most stable"
+    "Most stable": "Most stable",
+    "Remove the %s language pack?": "Remove the %s language pack?",
+    "Could not save the template": "Could not save the template",
+    "Cancel the export?": "Cancel the export?",
+    "Keep exporting": "Keep exporting"
   }
 }

@@ -387,6 +387,10 @@
     "The exported file could not be saved to device storage.": "تعذّر حفظ الملف المصدّر في ذاكرة الجهاز.",
     "No projects of this kind": "لا مشاريع من هذا النوع",
     "Minimal cropping": "قصّ أدنى",
-    "Most stable": "الأكثر ثباتاً"
+    "Most stable": "الأكثر ثباتاً",
+    "Remove the %s language pack?": "حذف حزمة لغة %s؟",
+    "Could not save the template": "تعذّر حفظ القالب",
+    "Cancel the export?": "إلغاء التصدير؟",
+    "Keep exporting": "متابعة التصدير"
   }
 }

@@ -792,9 +792,15 @@ private fun onTap(vm: EditorViewModel, layout: Layout, at: Offset, playhead: Lon
     layout.addTextRow?.let { r ->
         if (r.contains(at) || layout.hintTile(r).contains(at)) { vm.select(null); vm.panel = Panel.Text(null); return }
     }
+    // tapping the ruler (or empty timeline) jumps the playhead there, as users expect
+    if (at.y < layout.rulerH) {
+        vm.scrub(layout.time(at.x).coerceAtLeast(0))
+        return
+    }
     val hit = layout.hit(at)
     if (hit == null) {
         vm.select(null)
+        vm.scrub(layout.time(at.x).coerceAtLeast(0))
         return
     }
     val clip = hit.second

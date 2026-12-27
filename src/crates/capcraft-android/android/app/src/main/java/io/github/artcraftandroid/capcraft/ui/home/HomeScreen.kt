@@ -137,7 +137,7 @@ private val LightHome = HomeColors(
     Background = Color.White,
     Ink = Color(0xFF161823),
     OnInk = Color.White,
-    Muted = Color(0xFF8A8B91),
+    Muted = Color(0xFF6E6F76),
     Hairline = Color(0xFFECECEE),
     Tile = Color(0xFFF1F1F3),
     Card = Color(0xC7FFFFFF),
@@ -1143,6 +1143,7 @@ private fun LanguageScreen(onBack: () -> Unit, onNotice: (String) -> Unit) {
     val builtIns = AppLanguage.builtInPacks
     val customs = AppLanguage.customPacks
     val systemResolved = AppLanguage.resolveActive(AppLanguage.SYSTEM_ID, builtIns, customs)
+    var removing by remember { mutableStateOf<LanguagePack?>(null) }
 
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
@@ -1172,7 +1173,7 @@ private fun LanguageScreen(onBack: () -> Unit, onNotice: (String) -> Unit) {
                         ?: error("Cannot write destination")
                 }.isSuccess
             }
-            if (saved) onNotice(AppLanguage.translate("Template saved"))
+            if (saved) onNotice(AppLanguage.translate("Template saved")) else onNotice(AppLanguage.translate("Could not save the template"))
         }
     }
 
@@ -1207,11 +1208,7 @@ private fun LanguageScreen(onBack: () -> Unit, onNotice: (String) -> Unit) {
                         subtitle = "${pack.name} (${pack.code}) · ${pack.strings.size}",
                         selected = selectedId == pack.id,
                         onSelect = { AppLanguage.select(context, pack.id) },
-                        onRemove = {
-                            val removedName = pack.nativeName
-                            AppLanguage.removeCustomPack(context, pack)
-                            onNotice(AppLanguage.translate("Removed %s", removedName))
-                        },
+                        onRemove = { removing = pack },
                     )
                 }
             }
@@ -1221,6 +1218,17 @@ private fun LanguageScreen(onBack: () -> Unit, onNotice: (String) -> Unit) {
             }
             LanguageActionRow(LucideIcons.Download, tr("Export template (.json)")) {
                 exportLauncher.launch("capcraft-lang-template.json")
+            }
+            removing?.let { pack ->
+                HomeConfirm(
+                    text = trf("Remove the %s language pack?", pack.nativeName),
+                    confirm = tr("Delete"),
+                    onDismiss = { removing = null },
+                ) {
+                    removing = null
+                    AppLanguage.removeCustomPack(context, pack)
+                    onNotice(AppLanguage.translate("Removed %s", pack.nativeName))
+                }
             }
             Text(
                 tr("Community translations use plain JSON files. Export the template, translate its strings, and import the file here."),
@@ -1265,7 +1273,7 @@ private fun LanguageChoiceRow(
             }
             if (onRemove != null) {
                 Spacer(Modifier.width(8.dp))
-                Box(Modifier.size(36.dp).clickable(onClick = onRemove), contentAlignment = Alignment.Center) {
+                Box(Modifier.minimumInteractiveComponentSize().size(44.dp).clickable(onClick = onRemove), contentAlignment = Alignment.Center) {
                     Glyph(LucideIcons.Trash2, Home.Muted, size = 18.dp, description = tr("Delete"))
                 }
             }
