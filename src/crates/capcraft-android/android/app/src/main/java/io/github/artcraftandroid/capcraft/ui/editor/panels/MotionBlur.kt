@@ -138,7 +138,7 @@ fun MotionBlurPanel(vm: EditorViewModel) {
             val p = progress
             if (p != null) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(trf("Blurring… %d%%", (p * 100).roundToInt())), style = Type.Small.copy(color = Palette.Text), modifier = Modifier.weight(1f))
+                    Text(trf("Blurring… %d%%", (p * 100).roundToInt()), style = Type.Small.copy(color = Palette.Text), modifier = Modifier.weight(1f))
                     Text(
                         "Cancel",
                         style = Type.Small.copy(color = Palette.Text),

@@ -119,7 +119,7 @@ fun StabilizePanel(vm: EditorViewModel) {
         Spacer(Modifier.height(14.dp))
         if (p != null) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(trf("Steadying… %d%%", (p * 100).roundToInt())), style = Type.Small.copy(color = Palette.Text), modifier = Modifier.weight(1f))
+                Text(trf("Steadying… %d%%", (p * 100).roundToInt()), style = Type.Small.copy(color = Palette.Text), modifier = Modifier.weight(1f))
                 Text(
                     tr("Cancel"),
                     style = Type.Small.copy(color = Palette.Text),
