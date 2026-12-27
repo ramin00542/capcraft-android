@@ -406,6 +406,10 @@
     "Preview proxies": "پروکسی‌های پیش‌نمایش",
     "Clear preview proxies? Playback may lag until they are made again; projects are kept.": "پروکسی‌های پیش‌نمایش پاک شوند؟ تا ساخته‌شدن دوباره ممکن است پخش لگ داشته باشد؛ پروژه‌ها می‌مانند.",
     "Not enough free space for this export": "فضای خالی برای این اکسپورت کافی نیست",
-    "4K 60fps": "4K ۶۰ فریم"
+    "4K 60fps": "4K ۶۰ فریم",
+    "Lower under speech": "کم‌کردن زیر گفتار",
+    "Quiets this clip while captions or the main video play.": "این کلیپ را هنگام پخش زیرنویس یا ویدیوی اصلی آرام می‌کند.",
+    "Music lowered under speech": "موسیقی زیر گفتار کم شد",
+    "No speech found to lower under": "گفتاری برای کم‌کردن زیر آن پیدا نشد"
   }
 }

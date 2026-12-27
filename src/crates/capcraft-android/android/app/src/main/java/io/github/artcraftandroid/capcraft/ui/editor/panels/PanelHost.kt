@@ -855,6 +855,20 @@ private fun VolumePanel(vm: EditorViewModel) {
                     if (i > 0) Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(1.dp).background(Color(0xFF333333)))
                     SwitchRow(label, about, id in chain) { toggle(id) }
                 }
+                if (sound) {
+                    Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(1.dp).background(Color(0xFF333333)))
+                    // music sits under the voice while someone speaks, and comes back after
+                    Row(
+                        Modifier.fillMaxWidth().clickable { vm.duckUnderSpeech(clip) }.padding(horizontal = 20.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(tr("Lower under speech"), style = Type.Body.copy(fontSize = 15.sp, color = Palette.DockText))
+                            Spacer(Modifier.height(2.dp))
+                            Text(tr("Quiets this clip while captions or the main video play."), style = Type.Small.copy(fontSize = 13.sp))
+                        }
+                    }
+                }
                 if (!sound) {
                     Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(1.dp).background(Color(0xFF333333)))
                     // every clip with sound brought to this one's loudness, or the adjustment off them all

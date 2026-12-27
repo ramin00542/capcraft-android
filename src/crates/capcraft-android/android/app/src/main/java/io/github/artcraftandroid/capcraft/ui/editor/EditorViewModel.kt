@@ -740,6 +740,60 @@ class EditorViewModel(app: Application, val path: String) : AndroidViewModel(app
         setKeyed(clip, "volume", value, gesture)
 
     /**
+     * Lowers a music clip under speech (the ducking Cutline and CapCut do): volume keys are laid
+     * so the clip sits at a quarter of its volume while captions (or, with none, the main video)
+     * play, easing in and out over a third of a second. One undo step takes it all back.
+     */
+    fun duckUnderSpeech(clip: ClipView) {
+        val rows = timeline?.rows ?: return
+        val captionIds = captions
+        val speech = rows.flatMap { it.clips }
+            .filter { if (captionIds.isNotEmpty()) it.id in captionIds else it.kind == "video" }
+            .map { it.startUs to it.startUs + it.durationUs }
+            .filter { it.second > clip.startUs && it.first < clip.startUs + clip.durationUs }
+            .sortedBy { it.first }
+        if (speech.isEmpty()) {
+            message = "No speech found to lower under"
+            return
+        }
+        // merge overlapping speech into spans inside this clip
+        val spans = mutableListOf<Pair<Long, Long>>()
+        for ((a, b) in speech) {
+            val start = maxOf(a, clip.startUs)
+            val end = minOf(b, clip.startUs + clip.durationUs)
+            val last = spans.lastOrNull()
+            if (last != null && start <= last.second + 400_000) {
+                spans[spans.lastIndex] = last.first to maxOf(last.second, end)
+            } else spans.add(start to end)
+        }
+        val base = clip.volume.coerceAtLeast(0.05)
+        val ducked = base * 0.25
+        val length = clip.durationUs.coerceAtLeast(1).toDouble()
+        val ramp = 300_000L
+        val keys = sortedMapOf<Double, Double>()
+        fun key(atUs: Long, value: Double) {
+            keys[((atUs - clip.startUs) / length).coerceIn(0.0, 1.0)] = value
+        }
+        key(clip.startUs, base)
+        for ((a, b) in spans) {
+            key(a - ramp, base)
+            key(a + ramp, ducked)
+            key(b - ramp, ducked)
+            key(b + ramp, base)
+        }
+        key(clip.startUs + clip.durationUs, base)
+        val commands = org.json.JSONArray()
+        for ((at, value) in keys) {
+            commands.put(
+                JSONObject().put("op", "setClipKey").put("clipId", clip.id)
+                    .put("property", "volume").put("at", at).put("value", value),
+            )
+        }
+        command(JSONObject().put("op", "batch").put("commands", commands), gesture = "duck")
+        message = "Music lowered under speech"
+    }
+
+    /**
      * Sets [clip]'s [property] (a field and key name both, as opacity and volume are). Where it is
      * keyframed the keys are what plays, so the value goes on the key under the playhead (a frame
      * either side counts, as the keyframe button has it), added there if missing; that key keeps
