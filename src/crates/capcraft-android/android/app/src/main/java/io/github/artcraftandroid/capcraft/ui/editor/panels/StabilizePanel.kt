@@ -1,5 +1,6 @@
 package io.github.artcraftandroid.capcraft.ui.editor.panels
 
+import io.github.artcraftandroid.capcraft.ui.i18n.tr
 import io.github.artcraftandroid.capcraft.ui.i18n.trf
 
 import androidx.compose.foundation.Canvas
