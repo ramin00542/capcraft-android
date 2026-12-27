@@ -1,5 +1,7 @@
 package io.github.artcraftandroid.capcraft.ui.editor
 
+import androidx.compose.material3.minimumInteractiveComponentSize
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -103,7 +105,7 @@ fun CoverEditor(vm: EditorViewModel, onClose: () -> Unit) {
 
     Column(Modifier.fillMaxSize().background(Palette.Black).statusBarsPadding().navigationBarsPadding()) {
         Row(Modifier.fillMaxWidth().height(50.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(44.dp).clickable(onClick = onClose), contentAlignment = Alignment.Center) {
+            Box(Modifier.minimumInteractiveComponentSize().size(44.dp).clickable(onClick = onClose), contentAlignment = Alignment.Center) {
                 Glyph(LucideIcons.X, Palette.Text, size = 26.dp, description = "Close")
             }
             Spacer(Modifier.weight(1f))

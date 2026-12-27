@@ -1,5 +1,7 @@
 package io.github.artcraftandroid.capcraft.ui.editor.panels
 
+import androidx.compose.material3.minimumInteractiveComponentSize
+
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -275,7 +277,7 @@ private fun ColumnScope.PackagesContent(vm: EditorViewModel, kind: String, targe
                     )
                 } else {
                     Box(
-                        Modifier.padding(start = 12.dp).size(32.dp).clip(CircleShape).background(Color(0xFF3A3A3A)).clickable { searching = true },
+                        Modifier.padding(start = 12.dp).minimumInteractiveComponentSize().size(32.dp).clip(CircleShape).background(Color(0xFF3A3A3A)).clickable { searching = true },
                         contentAlignment = Alignment.Center,
                     ) { Glyph(LucideIcons.Search, Palette.DockText, size = 16.dp, description = "Search filters") }
                     // a .cube table from the phone, made a filter of the user's own
@@ -686,7 +688,7 @@ private fun ColumnScope.PresetsContent(vm: EditorViewModel) {
                     )
                 }
                 Box(
-                    Modifier.size(40.dp).clickable { AdjustPresets.remove(context, name); items = AdjustPresets.all(context) },
+                    Modifier.minimumInteractiveComponentSize().size(40.dp).clickable { AdjustPresets.remove(context, name); items = AdjustPresets.all(context) },
                     contentAlignment = Alignment.Center,
                 ) { Glyph(LucideIcons.Trash2, Palette.TextSecondary, size = 18.dp, description = "Delete $name") }
             }

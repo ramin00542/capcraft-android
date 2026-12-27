@@ -1,5 +1,7 @@
 package io.github.artcraftandroid.capcraft.ui.editor.panels
 
+import androidx.compose.material3.minimumInteractiveComponentSize
+
 import android.Manifest
 import android.content.pm.PackageManager
 import android.media.MediaRecorder
@@ -246,11 +248,11 @@ private fun AnimHeader(
     }
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 10.dp)) {
         Box(
-            Modifier.size(32.dp).clip(CircleShape).background(Color(0xFF3A3A3A)).clickable { onQuery("") },
+            Modifier.minimumInteractiveComponentSize().size(32.dp).clip(CircleShape).background(Color(0xFF3A3A3A)).clickable { onQuery("") },
             contentAlignment = Alignment.Center,
         ) { Glyph(LucideIcons.Search, Palette.DockText, size = 16.dp, description = "Search animations") }
         Box(Modifier.padding(horizontal = 8.dp).size(1.dp, 16.dp).background(Color(0xFF444444)))
-        Box(Modifier.size(32.dp).clickable(onClick = onKept), contentAlignment = Alignment.Center) {
+        Box(Modifier.minimumInteractiveComponentSize().size(32.dp).clickable(onClick = onKept), contentAlignment = Alignment.Center) {
             Glyph(LucideIcons.Bookmark, if (kept) Palette.Text else Palette.TextSecondary, size = 18.dp, description = "Favorites")
         }
         Tabs(listOf("In", "Out", third), if (kept) -1 else tab) { onTab(it) }
@@ -604,7 +606,7 @@ fun BackgroundPanel(vm: EditorViewModel, tab: Int) {
                 0 -> {
                     // the eyedropper takes a colour from the preview
                     Box(
-                        Modifier.size(38.dp).clip(CircleShape).background(Color(0xFF3A3A3A)).clickable {
+                        Modifier.minimumInteractiveComponentSize().size(38.dp).clip(CircleShape).background(Color(0xFF3A3A3A)).clickable {
                             vm.pickColor = { rgb -> set(JSONObject().put("kind", "color").put("color", "#%06x".format(rgb and 0xFFFFFF))) }
                             vm.message = "Tap the preview to pick a colour"
                         },
@@ -612,7 +614,7 @@ fun BackgroundPanel(vm: EditorViewModel, tab: Int) {
                     ) { Glyph(LucideIcons.Pipette, Palette.DockText, size = 18.dp) }
                     Spacer(Modifier.width(10.dp))
                     Box(
-                        Modifier.size(38.dp).clip(CircleShape).background(Color(0xFF3A3A3A)).clickable { set(null) },
+                        Modifier.minimumInteractiveComponentSize().size(38.dp).clip(CircleShape).background(Color(0xFF3A3A3A)).clickable { set(null) },
                         contentAlignment = Alignment.Center,
                     ) { Glyph(LucideIcons.CircleSlash, Palette.DockText, size = 18.dp) }
                     Box(Modifier.padding(horizontal = 12.dp).size(1.dp, 24.dp).background(Color(0xFF4A4A4A)))

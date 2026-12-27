@@ -1,5 +1,7 @@
 package io.github.artcraftandroid.capcraft.ui.editor.panels
 
+import androidx.compose.material3.minimumInteractiveComponentSize
+
 import io.github.artcraftandroid.capcraft.ui.i18n.trf
 
 import androidx.compose.foundation.background
@@ -136,7 +138,7 @@ fun EnterCaptionsPage(vm: EditorViewModel) {
                 .statusBarsPadding().navigationBarsPadding().imePadding(),
         ) {
             Row(Modifier.fillMaxWidth().height(60.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(44.dp).clickable { vm.panel = null }, contentAlignment = Alignment.Center) {
+                Box(Modifier.minimumInteractiveComponentSize().size(44.dp).clickable { vm.panel = null }, contentAlignment = Alignment.Center) {
                     Glyph(LucideIcons.X, Palette.Text, size = 24.dp, description = "Close")
                 }
                 Spacer(Modifier.weight(1f))

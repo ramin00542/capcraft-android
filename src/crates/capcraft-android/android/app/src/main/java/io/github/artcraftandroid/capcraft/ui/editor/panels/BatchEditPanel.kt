@@ -1,5 +1,7 @@
 package io.github.artcraftandroid.capcraft.ui.editor.panels
 
+import androidx.compose.material3.minimumInteractiveComponentSize
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -86,7 +88,7 @@ fun BatchEditPanel(vm: EditorViewModel) {
                 style = Type.BodyStrong.copy(fontSize = 16.sp, color = Palette.DockText),
                 modifier = Modifier.align(Alignment.Center),
             )
-            Box(Modifier.size(44.dp).align(Alignment.CenterEnd).clickable(onClick = ::done), contentAlignment = Alignment.Center) {
+            Box(Modifier.minimumInteractiveComponentSize().size(44.dp).align(Alignment.CenterEnd).clickable(onClick = ::done), contentAlignment = Alignment.Center) {
                 Glyph(LucideIcons.Check, Palette.Text, size = 26.dp, description = "Done")
             }
         }

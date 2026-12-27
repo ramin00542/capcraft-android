@@ -1,5 +1,7 @@
 package io.github.artcraftandroid.capcraft.ui.editor.panels
 
+import androidx.compose.material3.minimumInteractiveComponentSize
+
 import io.github.artcraftandroid.capcraft.ui.i18n.trf
 
 import androidx.compose.animation.AnimatedVisibility
@@ -189,7 +191,7 @@ fun PanelFrame(
                 Text(tr(title), style = Type.BodyStrong.copy(fontSize = 16.sp, color = Palette.DockText))
             }
             Box(Modifier.then(if (header != null) Modifier.padding(end = 12.dp) else Modifier.weight(1f)), contentAlignment = Alignment.CenterEnd) {
-                Box(Modifier.size(44.dp).clickable(onClick = onDone), contentAlignment = Alignment.Center) {
+                Box(Modifier.minimumInteractiveComponentSize().size(44.dp).clickable(onClick = onDone), contentAlignment = Alignment.Center) {
                     Glyph(LucideIcons.Check, Palette.DockText, size = 26.dp, description = "Done")
                 }
             }

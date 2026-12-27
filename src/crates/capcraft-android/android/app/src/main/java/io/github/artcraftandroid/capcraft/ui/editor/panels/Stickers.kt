@@ -1,5 +1,7 @@
 package io.github.artcraftandroid.capcraft.ui.editor.panels
 
+import androidx.compose.material3.minimumInteractiveComponentSize
+
 import android.graphics.Bitmap
 import android.graphics.Paint
 import android.graphics.RectF
@@ -244,7 +246,7 @@ fun StickersPanel(vm: EditorViewModel) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
-                Modifier.size(38.dp).clip(RoundedCornerShape(10.dp)).clickable {
+                Modifier.minimumInteractiveComponentSize().size(38.dp).clip(RoundedCornerShape(10.dp)).clickable {
                     photo.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                 },
                 contentAlignment = Alignment.Center,

@@ -15,6 +15,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import io.github.artcraftandroid.capcraft.ui.i18n.tr
 
 /** The stroke weight CapCraft draws Lucide's 24-unit icons with: a little lighter than Lucide's 2. */
 const val ICON_STROKE = 1.5f
@@ -51,5 +52,5 @@ private val RTL_MIRRORED_ICONS = setOf("chevron-left", "chevron-right", "chevron
 fun Glyph(image: ImageVector, tint: Color, modifier: Modifier = Modifier, size: Dp = 24.dp, description: String? = null) {
     val rtlMirror = LocalLayoutDirection.current == LayoutDirection.Rtl && image.name in RTL_MIRRORED_ICONS
     val finalModifier = if (rtlMirror) modifier.size(size).scale(scaleX = -1f, scaleY = 1f) else modifier.size(size)
-    Icon(image, contentDescription = description, tint = tint, modifier = finalModifier)
+    Icon(image, contentDescription = description?.let { tr(it) }, tint = tint, modifier = finalModifier)
 }

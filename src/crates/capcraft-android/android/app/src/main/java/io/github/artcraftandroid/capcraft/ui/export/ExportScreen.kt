@@ -1,5 +1,7 @@
 package io.github.artcraftandroid.capcraft.ui.export
 
+import androidx.compose.material3.minimumInteractiveComponentSize
+
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
@@ -218,7 +220,7 @@ fun ExportScreen(vm: EditorViewModel, onClose: () -> Unit, onHome: () -> Unit) {
             .clickable(enabled = false) {},
     ) {
         Row(Modifier.fillMaxWidth().height(50.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(44.dp).clickable {
+            Box(Modifier.minimumInteractiveComponentSize().size(44.dp).clickable {
                 if (stage is Stage.Running) runCatching { cancelExport() }
                 onClose()
             }, contentAlignment = Alignment.Center) {

@@ -1,5 +1,7 @@
 package io.github.artcraftandroid.capcraft.ui.editor.panels
 
+import androidx.compose.material3.minimumInteractiveComponentSize
+
 import io.github.artcraftandroid.capcraft.ui.i18n.tr
 
 import android.Manifest
@@ -257,7 +259,7 @@ fun SoundsPage(vm: EditorViewModel) {
             .navigationBarsPadding(),
     ) {
         Row(Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(44.dp).clickable { vm.panel = null }, contentAlignment = Alignment.Center) {
+            Box(Modifier.minimumInteractiveComponentSize().size(44.dp).clickable { vm.panel = null }, contentAlignment = Alignment.Center) {
                 Glyph(LucideIcons.X, Color.White, size = 24.dp, description = "Close")
             }
             Text(
@@ -421,7 +423,7 @@ private fun SoundRow(
                 )
             }
             if (playing) {
-                Box(Modifier.size(40.dp).clickable(onClick = onKeep), contentAlignment = Alignment.Center) {
+                Box(Modifier.minimumInteractiveComponentSize().size(40.dp).clickable(onClick = onKeep), contentAlignment = Alignment.Center) {
                     Glyph(LucideIcons.Bookmark, if (kept) Palette.Accent else Color.White, size = 20.dp, description = "Bookmark")
                 }
                 Spacer(Modifier.width(6.dp))

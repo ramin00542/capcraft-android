@@ -1,5 +1,7 @@
 package io.github.artcraftandroid.capcraft.ui.editor.panels
 
+import androidx.compose.material3.minimumInteractiveComponentSize
+
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -373,7 +375,7 @@ private fun MaskAdjust(vm: EditorViewModel, clipId: String, shape: Int, params: 
                 )
             }
             Spacer(Modifier.weight(1f))
-            Box(Modifier.size(44.dp).clickable(onClick = onClose), contentAlignment = Alignment.Center) {
+            Box(Modifier.minimumInteractiveComponentSize().size(44.dp).clickable(onClick = onClose), contentAlignment = Alignment.Center) {
                 Glyph(LucideIcons.CircleChevronDown, Palette.DockText, size = 22.dp, description = "Close")
             }
         }

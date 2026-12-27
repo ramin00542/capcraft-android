@@ -1,5 +1,7 @@
 package io.github.artcraftandroid.capcraft.ui.home
 
+import androidx.compose.material3.minimumInteractiveComponentSize
+
 import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.activity.ComponentActivity
@@ -564,7 +566,7 @@ private fun EditTab(
             Column(Modifier.fillMaxWidth().statusBarsPadding()) {
                 Row(Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Spacer(Modifier.weight(1f))
-                    Box(Modifier.size(44.dp).clip(RoundedCornerShape(22.dp)).clickable(onClick = onSearch), contentAlignment = Alignment.Center) {
+                    Box(Modifier.minimumInteractiveComponentSize().size(44.dp).clip(RoundedCornerShape(22.dp)).clickable(onClick = onSearch), contentAlignment = Alignment.Center) {
                         Glyph(LucideIcons.Search, Color.White, size = 24.dp, description = "Search projects")
                     }
                 }
@@ -811,7 +813,7 @@ private fun ProjectsTab(
                     )
                 } else {
                     Text(tr("Projects"), style = ink(22f, FontWeight.Bold), modifier = Modifier.weight(1f))
-                    Box(Modifier.size(44.dp).clip(RoundedCornerShape(22.dp)).clickable { onSearching(true) }, contentAlignment = Alignment.Center) {
+                    Box(Modifier.minimumInteractiveComponentSize().size(44.dp).clip(RoundedCornerShape(22.dp)).clickable { onSearching(true) }, contentAlignment = Alignment.Center) {
                         Glyph(LucideIcons.Search, Home.Ink, size = 24.dp, description = "Search projects")
                     }
                 }
@@ -853,7 +855,7 @@ private fun ProjectsTab(
                 Row(Modifier.fillMaxWidth().padding(start = 16.dp, top = 12.dp, bottom = 2.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf("All", "Video", "Photo").forEachIndexed { i, name ->
                         Box(
-                            Modifier.height(34.dp).clip(RoundedCornerShape(8.dp))
+                            Modifier.minimumInteractiveComponentSize().height(38.dp).clip(RoundedCornerShape(8.dp))
                                 .border(if (i == kind) 1.5.dp else 1.dp, if (i == kind) Home.Ink else Home.Hairline, RoundedCornerShape(8.dp))
                                 .clickable { kind = i }.padding(horizontal = 18.dp),
                             contentAlignment = Alignment.Center,
@@ -954,7 +956,7 @@ private fun ProjectRow(p: ProjectSummary, ticked: Boolean?, onOpen: () -> Unit, 
             }
         }
         if (ticked == null) {
-            Box(Modifier.size(40.dp).clip(RoundedCornerShape(20.dp)).clickable(onClick = onMenu), contentAlignment = Alignment.Center) {
+            Box(Modifier.minimumInteractiveComponentSize().size(40.dp).clip(RoundedCornerShape(20.dp)).clickable(onClick = onMenu), contentAlignment = Alignment.Center) {
                 Glyph(LucideIcons.Ellipsis, Home.Muted, size = 20.dp, description = "More")
             }
         } else {
@@ -1289,7 +1291,7 @@ private fun Page(title: String, onBack: () -> Unit, content: @Composable () -> U
     Column(Modifier.fillMaxSize().background(Home.Background).statusBarsPadding().navigationBarsPadding()) {
         Box(Modifier.fillMaxWidth().height(50.dp), contentAlignment = Alignment.Center) {
             Text(title, style = ink(17f, FontWeight.SemiBold))
-            Box(Modifier.align(Alignment.CenterStart).padding(start = 4.dp).size(44.dp).clickable(onClick = onBack), contentAlignment = Alignment.Center) {
+            Box(Modifier.align(Alignment.CenterStart).padding(start = 4.dp).minimumInteractiveComponentSize().size(44.dp).clickable(onClick = onBack), contentAlignment = Alignment.Center) {
                 Glyph(LucideIcons.ChevronLeft, Home.Ink, size = 24.dp, description = "Back")
             }
         }
@@ -1504,7 +1506,7 @@ private fun RenameSheet(current: String, onDismiss: () -> Unit, onDone: (String)
         ) {
             Box(Modifier.fillMaxWidth().height(50.dp), contentAlignment = Alignment.Center) {
                 Text(tr("Rename"), style = ink(16f, FontWeight.Bold))
-                Box(Modifier.align(Alignment.CenterEnd).size(40.dp).clickable(onClick = onDismiss), contentAlignment = Alignment.CenterEnd) {
+                Box(Modifier.align(Alignment.CenterEnd).minimumInteractiveComponentSize().size(40.dp).clickable(onClick = onDismiss), contentAlignment = Alignment.CenterEnd) {
                     Glyph(LucideIcons.X, Home.Ink, size = 22.dp, description = "Close")
                 }
             }
@@ -1521,7 +1523,7 @@ private fun RenameSheet(current: String, onDismiss: () -> Unit, onDone: (String)
                     modifier = Modifier.weight(1f).focusRequester(focus),
                 )
                 if (text.text.isNotEmpty()) {
-                    Box(Modifier.size(34.dp).clickable { text = androidx.compose.ui.text.input.TextFieldValue("") }, contentAlignment = Alignment.Center) {
+                    Box(Modifier.minimumInteractiveComponentSize().size(34.dp).clickable { text = androidx.compose.ui.text.input.TextFieldValue("") }, contentAlignment = Alignment.Center) {
                         Box(Modifier.size(18.dp).clip(RoundedCornerShape(9.dp)).background(Home.Ring), contentAlignment = Alignment.Center) {
                             Glyph(LucideIcons.X, Color.White, size = 12.dp)
                         }
