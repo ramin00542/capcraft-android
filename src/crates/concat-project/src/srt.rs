@@ -140,6 +140,28 @@ pub fn write(cues: &[Cue]) -> String {
     out
 }
 
+/// Writes cues as WebVTT: a `WEBVTT` header, then each cue with dot
+/// milliseconds and no numbers. Blank lines inside a cue are left out,
+/// as in SubRip.
+pub fn write_vtt(cues: &[Cue]) -> String {
+    let mut out = String::from("WEBVTT\n\n");
+    for cue in cues {
+        out.push_str(&format!(
+            "{} --> {}\n",
+            stamp(cue.start).replace(',', "."),
+            stamp(cue.end).replace(',', ".")
+        ));
+        for line in cue.text.lines().map(str::trim_end) {
+            if !line.is_empty() {
+                out.push_str(line);
+                out.push('\n');
+            }
+        }
+        out.push('\n');
+    }
+    out
+}
+
 /// Seconds as `HH:MM:SS,mmm`, to the nearest millisecond; below zero is
 /// zero.
 fn stamp(seconds: f64) -> String {
@@ -213,7 +235,7 @@ pub fn title_lanes(timeline: &Timeline) -> usize {
 
 #[cfg(test)]
 mod tests {
-    use super::{Cue, busiest_title_lane, parse, title_cues, title_lanes, write};
+    use super::{Cue, busiest_title_lane, parse, title_cues, title_lanes, write, write_vtt};
     use crate::commands::Command;
     use crate::editor::Editor;
     use crate::model::TextStyle;
@@ -224,6 +246,14 @@ mod tests {
             end,
             text: text.to_owned(),
         }
+    }
+
+    #[test]
+    fn writes_webvtt() {
+        assert_eq!(
+            write_vtt(&[cue(1.0, 3.5, "Hello")]),
+            "WEBVTT\n\n00:00:01.000 --> 00:00:03.500\nHello\n\n"
+        );
     }
 
     #[test]

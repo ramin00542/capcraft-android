@@ -463,6 +463,8 @@
     "Move the playhead inside the clip to trim it": "Move the playhead inside the clip to trim it",
     "Cut on beats": "Cut on beats",
     "No beats inside the clip": "No beats inside the clip",
-    "Cut on beats - Undo brings it back": "Cut on beats - Undo brings it back"
+    "Cut on beats - Undo brings it back": "Cut on beats - Undo brings it back",
+    "Export SRT": "Export SRT",
+    "Export VTT": "Export VTT"
   }
 }

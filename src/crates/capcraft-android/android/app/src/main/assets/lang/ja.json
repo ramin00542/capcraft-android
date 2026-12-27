@@ -463,6 +463,8 @@
     "Move the playhead inside the clip to trim it": "トリムするには再生ヘッドをクリップ内に移動してください",
     "Cut on beats": "ビートでカット",
     "No beats inside the clip": "クリップ内にビートがありません",
-    "Cut on beats - Undo brings it back": "ビートでカットしました。取り消しで戻ります"
+    "Cut on beats - Undo brings it back": "ビートでカットしました。取り消しで戻ります",
+    "Export SRT": "SRT書き出し",
+    "Export VTT": "VTT書き出し"
   }
 }

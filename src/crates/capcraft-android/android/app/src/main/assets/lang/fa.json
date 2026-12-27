@@ -463,6 +463,8 @@
     "Move the playhead inside the clip to trim it": "برای برش، پلی‌هد را داخل کلیپ ببر",
     "Cut on beats": "برش روی بیت‌ها",
     "No beats inside the clip": "داخل کلیپ بیتی نیست",
-    "Cut on beats - Undo brings it back": "روی بیت‌ها بریده شد؛ با Undo برمی‌گردد"
+    "Cut on beats - Undo brings it back": "روی بیت‌ها بریده شد؛ با Undo برمی‌گردد",
+    "Export SRT": "خروجی SRT",
+    "Export VTT": "خروجی VTT"
   }
 }

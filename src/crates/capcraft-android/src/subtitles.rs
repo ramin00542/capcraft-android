@@ -33,6 +33,18 @@ impl MobileSession {
     /// caption file made; with none of those, the row with the most titles
     /// (see `concat_project::srt::busiest_title_lane`).
     pub fn captions_srt(&self) -> Result<String, MobileError> {
+        Ok(srt::write(&self.caption_cues()?))
+    }
+
+    /// The timeline's captions as a WebVTT file's text, same cues as
+    /// [`Self::captions_srt`].
+    pub fn captions_vtt(&self) -> Result<String, MobileError> {
+        Ok(srt::write_vtt(&self.caption_cues()?))
+    }
+}
+
+impl MobileSession {
+    fn caption_cues(&self) -> Result<Vec<srt::Cue>, MobileError> {
         let cues = self.with_session(|session| {
             let timeline = session.project().active();
             let ids = crate::speech::caption_ids(timeline);
@@ -61,7 +73,7 @@ impl MobileSession {
                 "There are no captions to export.".to_owned(),
             ));
         }
-        Ok(srt::write(&cues))
+        Ok(cues)
     }
 }
 

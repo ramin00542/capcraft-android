@@ -327,7 +327,8 @@ private fun groupTools(vm: EditorViewModel, id: String, pickers: Pickers): List<
         Tool("captiontemplates", "Caption templates", LucideIcons.LayoutTemplate) { vm.panel = Panel.CaptionTemplates },
         Tool("autolyrics", "Auto lyrics", LucideIcons.Music) { vm.panel = Panel.Lyrics },
         Tool("importcaptions", "Import captions", LucideIcons.FolderOpen) { pickers.captions { vm.importCaptions(it) } },
-        Tool("exportcaptions", "Export captions", LucideIcons.Download) { vm.exportCaptions { name -> pickers.saveCaptions(name) { vm.saveCaptions(it) } } },
+        Tool("exportcaptions", "Export SRT", LucideIcons.Download) { vm.exportCaptions({ name -> pickers.saveCaptions(name) { vm.saveCaptions(it) } }) },
+        Tool("exportvtt", "Export VTT", LucideIcons.Download) { vm.exportCaptions({ name -> pickers.saveCaptions(name) { vm.saveCaptions(it) } }, vtt = true) },
     )
     else -> emptyList()
 }
