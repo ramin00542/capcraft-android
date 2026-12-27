@@ -946,7 +946,7 @@ private fun ProjectRow(p: ProjectSummary, ticked: Boolean?, onOpen: () -> Unit, 
         Column(Modifier.weight(1f)) {
             Text(p.name.ifBlank { tr("Untitled") }, style = ink(15f, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(4.dp))
-            Text(stamp(p.modifiedMs, LocalLanguagePack.current.code == "fa"), style = ink(13f, color = Home.Muted))
+            Text(stamp(p.modifiedMs, LocalLanguagePack.current.code.startsWith("fa")), style = ink(13f, color = Home.Muted))
             Spacer(Modifier.height(4.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 // a photo project shows a picture and its size alone, as the reference lists them
@@ -1503,14 +1503,14 @@ private fun Scrim(onDismiss: () -> Unit, alignment: Alignment, content: @Composa
 }
 
 /** How long ago a project was changed, briefly. */
-private fun ago(ms: Long): String {
+private fun ago(ms: Long, persian: Boolean): String {
     val minutes = (System.currentTimeMillis() - ms) / 60_000
     return when {
         minutes < 1 -> AppLanguage.translate("just now")
         minutes < 60 -> AppLanguage.translate("%dm ago", minutes)
         minutes < 60 * 24 -> AppLanguage.translate("%dh ago", minutes / 60)
         minutes < 60 * 24 * 30 -> AppLanguage.translate("%dd ago", minutes / (60 * 24))
-        else -> stamp(ms).substringBefore(' ')
+        else -> stamp(ms, persian)
     }
 }
 
@@ -1560,7 +1560,7 @@ private fun ProjectSheet(p: ProjectSummary, onDismiss: () -> Unit, onRename: () 
                 Column {
                     Text(p.name.ifBlank { tr("Untitled") }, style = ink(15f, FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Spacer(Modifier.height(2.dp))
-                    Text(trf("%s · Updated %s", size(p.sizeBytes), ago(p.modifiedMs)), style = ink(12f, color = Home.Muted))
+                    Text(trf("%s · Updated %s", size(p.sizeBytes), ago(p.modifiedMs, LocalLanguagePack.current.code.startsWith("fa"))), style = ink(12f, color = Home.Muted))
                 }
             }
             Box(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp).height(1.dp).background(Home.Hairline))
