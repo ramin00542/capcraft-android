@@ -44,6 +44,7 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import org.json.JSONObject
+import io.github.artcraftandroid.capcraft.ui.i18n.tr
 
 /** Where the timeline keeps each blurred copy's original and settings (the bridge's `BLURRED`). */
 private const val BLURRED = "capcraftBlurred"
@@ -122,7 +123,7 @@ fun MotionBlurPanel(vm: EditorViewModel) {
                 val tint = if (changed) Palette.DockText else Palette.Disabled
                 Glyph(LucideIcons.RotateCcw, tint, size = 16.dp)
                 Spacer(Modifier.width(6.dp))
-                Text("Reset", style = Type.Small.copy(color = tint))
+                Text(tr("Reset"), style = Type.Small.copy(color = tint))
             }
         },
         onDone = { if (blur > 0f && blend > 0f) run(blur, blend) else if (saved != null) run(0f, 0f) else vm.panel = null },

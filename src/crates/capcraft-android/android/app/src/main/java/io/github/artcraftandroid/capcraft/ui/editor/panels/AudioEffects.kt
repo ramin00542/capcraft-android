@@ -39,6 +39,7 @@ import io.github.artcraftandroid.capcraft.ui.Type
 import io.github.artcraftandroid.capcraft.ui.editor.EditorViewModel
 import org.json.JSONArray
 import org.json.JSONObject
+import io.github.artcraftandroid.capcraft.ui.i18n.tr
 
 /** The cleaning packages, which are switches in Volume rather than effects here. */
 private val CLEANING = setOf("concat.denoise", "concat.enhance-voice", "concat.loudness")
@@ -114,7 +115,7 @@ fun AudioEffectsPanel(vm: EditorViewModel) {
                     Glyph(LucideIcons.Search, Palette.DockText, size = 18.dp, description = "Search audio effects")
                 }
                 Box(Modifier.padding(horizontal = 10.dp).size(1.dp, 18.dp).background(Color(0xFF444444)))
-                Text("All", style = Type.BodyStrong.copy(color = Palette.Text, fontSize = 15.sp))
+                Text(tr("All"), style = Type.BodyStrong.copy(color = Palette.Text, fontSize = 15.sp))
             }
         }
         LazyVerticalGrid(

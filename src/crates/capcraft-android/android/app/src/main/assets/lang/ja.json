@@ -279,6 +279,15 @@
     "Reels 1080p": "リール 1080p",
     "YouTube 60fps": "YouTube 60fps",
     "WhatsApp": "WhatsApp",
-    "Files": "ファイル"
+    "Files": "ファイル",
+    "Apply to all": "すべてに適用",
+    "Enter text": "テキストを入力",
+    "Default": "デフォルト",
+    "Import": "インポート",
+    "Custom": "カスタム",
+    "Save preset": "プリセットを保存",
+    "Color picker": "カラーピッカー",
+    "Light": "弱い",
+    "Intense": "強い"
   }
 }

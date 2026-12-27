@@ -50,6 +50,7 @@ import io.github.artcraftandroid.capcraft.ui.editor.EditorViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import io.github.artcraftandroid.capcraft.ui.i18n.tr
 
 /** What the panel is doing. */
 private sealed interface Job {
@@ -200,7 +201,7 @@ fun SpeechPanel(vm: EditorViewModel, captions: Boolean, clipId: String?) {
                         trackColor = Palette.Disabled,
                     )
                     Spacer(Modifier.height(10.dp))
-                    Text("Cancel", style = Type.BodyStrong, modifier = Modifier.clickable { runCatching { cancelSpeech() }; job = Job.Idle })
+                    Text(tr("Cancel"), style = Type.BodyStrong, modifier = Modifier.clickable { runCatching { cancelSpeech() }; job = Job.Idle })
                 }
                 Job.Idle -> {
                     val m = chosen

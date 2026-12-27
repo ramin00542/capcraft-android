@@ -48,6 +48,7 @@ import io.github.artcraftandroid.capcraft.ui.editor.Thumbs
 import kotlin.math.abs
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import io.github.artcraftandroid.capcraft.ui.i18n.tr
 
 /** The timeline's scale, which the strip of sound keeps so a beat sits where it does below. */
 private const val DP_PER_SECOND = 50f
@@ -133,9 +134,9 @@ fun BeatsPanel(vm: EditorViewModel) {
                 }
                 Row(Modifier.fillMaxWidth()) {
                     val tone = if (auto) Palette.Text else Palette.TextSecondary
-                    Text("Light", style = Type.Small.copy(color = tone, fontSize = 13.sp))
+                    Text(tr("Light"), style = Type.Small.copy(color = tone, fontSize = 13.sp))
                     Spacer(Modifier.weight(1f))
-                    Text("Intense", style = Type.Small.copy(color = tone, fontSize = 13.sp))
+                    Text(tr("Intense"), style = Type.Small.copy(color = tone, fontSize = 13.sp))
                 }
             }
         }

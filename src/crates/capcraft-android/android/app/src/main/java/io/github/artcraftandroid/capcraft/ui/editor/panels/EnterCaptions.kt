@@ -59,6 +59,7 @@ import io.github.artcraftandroid.capcraft.ui.editor.EditorViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import io.github.artcraftandroid.capcraft.ui.i18n.tr
 
 /** Lines of our own for Try an example: a short script, a caption a line. */
 private const val EXAMPLE = "Morning light over the harbour.\n" +
@@ -180,7 +181,7 @@ fun EnterCaptionsPage(vm: EditorViewModel) {
                             Text(words, style = Type.Body.copy(fontSize = 16.sp, color = Palette.Text, lineHeight = 24.sp))
                         } else {
                             Column {
-                                Text("Enter text", style = Type.Body.copy(fontSize = 16.sp, color = Palette.TextSecondary))
+                                Text(tr("Enter text"), style = Type.Body.copy(fontSize = 16.sp, color = Palette.TextSecondary))
                                 Spacer(Modifier.height(4.dp))
                                 Text(
                                     "Type or paste a script. Each line becomes a caption of its own.",
@@ -238,7 +239,7 @@ fun EnterCaptionsPage(vm: EditorViewModel) {
                     Spacer(Modifier.height(6.dp))
                     LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth(), color = Palette.Accent, trackColor = Palette.Disabled)
                     Spacer(Modifier.height(10.dp))
-                    Text("Cancel", style = Type.BodyStrong, modifier = Modifier.clickable { runCatching { cancelSpeech() }; busy = null; afterDownload = false })
+                    Text(tr("Cancel"), style = Type.BodyStrong, modifier = Modifier.clickable { runCatching { cancelSpeech() }; busy = null; afterDownload = false })
                 }
                 Spacer(Modifier.height(16.dp))
             }

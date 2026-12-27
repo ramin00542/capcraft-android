@@ -1256,7 +1256,7 @@ private fun TransitionPanel(vm: EditorViewModel, clipId: String) {
                 ) {
                     Glyph(LucideIcons.Layers, Palette.Text, size = 16.dp)
                     Spacer(Modifier.width(6.dp))
-                    Text("Apply to all", style = Type.Body.copy(color = Palette.Text))
+                    Text(tr("Apply to all"), style = Type.Body.copy(color = Palette.Text))
                 }
             }
         }

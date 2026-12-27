@@ -25,6 +25,7 @@ import io.github.artcraftandroid.capcraft.ui.editor.EditorViewModel
 import kotlin.math.roundToInt
 import org.json.JSONArray
 import org.json.JSONObject
+import io.github.artcraftandroid.capcraft.ui.i18n.tr
 
 private const val RETOUCH = "capcraft.retouch"
 
@@ -70,7 +71,7 @@ fun RetouchPanel(vm: EditorViewModel) {
             val tint = if (params != null) Palette.DockText else Palette.Disabled
             Glyph(LucideIcons.RotateCcw, tint, size = 16.dp)
             Spacer(Modifier.width(6.dp))
-            Text("Reset", style = Type.Small.copy(color = tint))
+            Text(tr("Reset"), style = Type.Small.copy(color = tint))
         }
     }) {
         Column(Modifier.fillMaxWidth().padding(top = 18.dp)) {

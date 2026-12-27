@@ -34,6 +34,7 @@ import io.github.artcraftandroid.capcraft.ui.editor.EditorViewModel
 import io.github.artcraftandroid.capcraft.ui.editor.Thumbs
 import org.json.JSONObject
 import kotlin.math.roundToInt
+import io.github.artcraftandroid.capcraft.ui.i18n.tr
 
 /**
  * What an effect on the timeline treats, as the reference's Object sheet asks: every picture
@@ -98,7 +99,7 @@ fun LayerAdjustPanel(vm: EditorViewModel) {
             Row(Modifier.clickable(onClick = ::reset).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Glyph(LucideIcons.RotateCcw, Palette.DockText, size = 18.dp)
                 Spacer(Modifier.width(6.dp))
-                Text("Reset", style = Type.Body.copy(color = Palette.DockText))
+                Text(tr("Reset"), style = Type.Body.copy(color = Palette.DockText))
             }
         },
     ) {
