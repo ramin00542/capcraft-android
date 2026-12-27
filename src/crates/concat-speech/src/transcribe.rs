@@ -786,7 +786,7 @@ mod tests {
     fn quiet_speech_is_lifted_and_loud_audio_is_left_alone() {
         let mut quiet = vec![0.01, -0.05, 0.02];
         lift_quiet(&mut quiet);
-        assert!((quiet[1] + 0.9).abs() < 1e-6, "{quiet:?}");
+        assert!((quiet[1] + 0.8).abs() < 1e-6, "{quiet:?}"); // gain capped at 16x
 
         // Very quiet: the gain is capped, so noise is not blown up.
         let mut faint = vec![0.001, -0.002];

@@ -569,7 +569,7 @@ private fun SpeedPanel(vm: EditorViewModel, curve: Boolean) {
             } else {
                 // the lengths before and after, heading the sheet
                 Row(Modifier.padding(start = 16.dp, top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(trf("Duration:  %.1fs", sourceUs / 1e6)), style = Type.Small.copy(fontSize = 14.sp, color = Palette.TextSecondary))
+                    Text(trf("Duration:  %.1fs", sourceUs / 1e6), style = Type.Small.copy(fontSize = 14.sp, color = Palette.TextSecondary))
                     Text("  →  ", style = Type.Small.copy(fontSize = 14.sp, color = Color(0xFFFFC94D)))
                     Text("%.1fs".format(sourceUs / 1e6 / speed), style = Type.Small.copy(fontSize = 14.sp, color = Palette.Text))
                 }

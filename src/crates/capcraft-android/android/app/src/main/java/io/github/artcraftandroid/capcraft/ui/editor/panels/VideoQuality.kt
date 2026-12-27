@@ -455,7 +455,7 @@ internal fun ColumnScope.QualityContent(vm: EditorViewModel) {
     var held by remember(which, clip?.id) { mutableStateOf<Float?>(null) }
     when {
         smoothing != null -> Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(trf("Smoothing the motion… %d%%", ((smoothing ?: 0f) * 100).roundToInt())), style = Type.Small.copy(color = Palette.Text), modifier = Modifier.weight(1f))
+            Text(trf("Smoothing the motion… %d%%", ((smoothing ?: 0f) * 100).roundToInt()), style = Type.Small.copy(color = Palette.Text), modifier = Modifier.weight(1f))
             Text(
                 "Cancel",
                 style = Type.Small.copy(color = Palette.Text),
@@ -463,7 +463,7 @@ internal fun ColumnScope.QualityContent(vm: EditorViewModel) {
             )
         }
         evening != null -> Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(trf("Removing flickers… %d%%", ((evening ?: 0f) * 100).roundToInt())), style = Type.Small.copy(color = Palette.Text), modifier = Modifier.weight(1f))
+            Text(trf("Removing flickers… %d%%", ((evening ?: 0f) * 100).roundToInt()), style = Type.Small.copy(color = Palette.Text), modifier = Modifier.weight(1f))
             Text(
                 "Cancel",
                 style = Type.Small.copy(color = Palette.Text),

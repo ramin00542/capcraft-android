@@ -216,7 +216,7 @@ fun EnterCaptionsPage(vm: EditorViewModel) {
                 if (voiceover) {
                     Spacer(Modifier.height(10.dp))
                     val size = model?.let { if (it.downloaded) "" else " · %.0f MB download".format(it.sizeBytes.toLong() / 1_048_576.0) }.orEmpty()
-                    Text(trf("Read by: Text to speech%s", size)), style = Type.Small.copy(color = Palette.TextSecondary))
+                    Text(trf("Read by: Text to speech%s", size), style = Type.Small.copy(color = Palette.TextSecondary))
                     Spacer(Modifier.height(10.dp))
                     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         voiceList.forEach { v ->
