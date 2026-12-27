@@ -13,7 +13,9 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import io.github.artcraftandroid.capcraft.core.ClipView
 import io.github.artcraftandroid.capcraft.core.FrameFit
+import io.github.artcraftandroid.capcraft.core.MissingMediaView
 import io.github.artcraftandroid.capcraft.core.MobileSession
+import io.github.artcraftandroid.capcraft.core.RelinkPair
 import io.github.artcraftandroid.capcraft.core.RowKind
 import io.github.artcraftandroid.capcraft.core.RowView
 import io.github.artcraftandroid.capcraft.core.TimelineView
@@ -31,6 +33,7 @@ import io.github.artcraftandroid.capcraft.engine.Media
 import io.github.artcraftandroid.capcraft.engine.Threads
 import io.github.artcraftandroid.capcraft.engine.toBitmap
 import io.github.artcraftandroid.capcraft.engine.userMessage
+import io.github.artcraftandroid.capcraft.ui.i18n.AppLanguage
 import io.github.artcraftandroid.capcraft.ui.editor.panels.autoAdjustments
 import io.github.artcraftandroid.capcraft.ui.editor.panels.layCollage
 import kotlinx.coroutines.Job
@@ -170,6 +173,12 @@ class EditorViewModel(app: Application, val path: String) : AndroidViewModel(app
         safeAreaOn = !safeAreaOn
         getApplication<Application>().getSharedPreferences(SETTINGS, android.content.Context.MODE_PRIVATE).edit().putBoolean(SAFE_AREA_KEY, safeAreaOn).apply()
     }
+    /** Bin items whose files are not on disk, checked when the project opens
+     *  and after every repair; the banner and repair sheet read this. */
+    var missingMedia by mutableStateOf<List<MissingMediaView>>(emptyList())
+        private set
+    /** The missing-files repair sheet is down. */
+    var relinkSheet by mutableStateOf(false)
     var panel: Panel? by mutableStateOf(null)
     var message: String? by mutableStateOf(null)
     /** A long operation in progress, shown over the editor ("Importing"). */
@@ -204,6 +213,9 @@ class EditorViewModel(app: Application, val path: String) : AndroidViewModel(app
             val s = opened.getOrThrow()
             session = s
             timeline = withContext(Threads.commands) { s.view() }
+            missingMedia = withContext(Threads.commands) {
+                runCatching { s.missingMedia() }.getOrDefault(emptyList())
+            }
             // a photo project opened again exports a picture, as it did when it was made
             if (java.io.File(path, PHOTO_MARK).exists()) {
                 photoTab = true
@@ -397,6 +409,59 @@ class EditorViewModel(app: Application, val path: String) : AndroidViewModel(app
                 scheduleSave()
                 if (name.isNotEmpty()) message = (if (back) "Undo: " else "Redo: ") + name
             }.onFailure { fail(it) }
+        }
+    }
+
+    /**
+     * Repairs missing media: each picked file is copied into the project (so
+     * it stays found whatever happens to the original) and its bin item is
+     * pointed at the copy, all as one undo step.
+     */
+    fun relink(picked: List<Pair<String, Uri>>) {
+        val s = session ?: return
+        if (picked.isEmpty()) return
+        viewModelScope.launch {
+            busy = "Importing"
+            val result = withContext(Threads.commands) {
+                runCatching {
+                    val pairs = picked.map { (id, uri) ->
+                        RelinkPair(id, Media.importUri(getApplication(), path, uri).absolutePath)
+                    }
+                    s.relinkMedia(pairs) to s.missingMedia()
+                }
+            }
+            busy = null
+            result.onSuccess { (view, missing) ->
+                timeline = view
+                missingMedia = missing
+                if (missing.isEmpty()) relinkSheet = false
+                scheduleSave()
+                message = AppLanguage.translate("%d files repaired", picked.size)
+            }.onFailure { fail(it) }
+        }
+    }
+
+    /**
+     * Repairs every missing file whose name matches a picked file's name, in
+     * one go: the folder the files moved to, picked whole.
+     */
+    fun relinkByName(uris: List<Uri>) {
+        if (uris.isEmpty()) return
+        val resolver = getApplication<Application>().contentResolver
+        val waiting = missingMedia.toMutableList()
+        val pairs = mutableListOf<Pair<String, Uri>>()
+        for (uri in uris) {
+            val name = Media.displayName(resolver, uri)
+            val item = waiting.firstOrNull {
+                it.path.substringAfterLast('/').equals(name, ignoreCase = true)
+            } ?: continue
+            waiting.remove(item)
+            pairs += item.id to uri
+        }
+        if (pairs.isEmpty()) {
+            message = "No picked file has the name of a missing file"
+        } else {
+            relink(pairs)
         }
     }
 
