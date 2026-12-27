@@ -23,12 +23,24 @@ class ExportService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val notification = running(this, 0f)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            startForeground(ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
-        } else {
-            startForeground(ID, notification)
+        // Android 15 caps dataSync foreground services at 6 hours a day; past
+        // that startForeground is refused and an uncaught refusal kills the
+        // app mid-export. Give up the service instead: the export itself
+        // keeps running while the app is open. (Idea from CapCraft Forge.)
+        val started = runCatching {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                startForeground(ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
+            } else {
+                startForeground(ID, notification)
+            }
         }
+        if (started.isFailure) stopSelf()
         return START_NOT_STICKY
+    }
+
+    /** The system says the foreground-service budget is spent: stop before it kills the app. */
+    override fun onTimeout(startId: Int, fgsType: Int) {
+        stopSelf()
     }
 
     companion object {
