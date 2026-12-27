@@ -59,18 +59,6 @@ opt-level = 3
 lto = "thin"
 codegen-units = 1
 
-# Test builds on CI (the Release workflow's manual "fast" mode): the same
-# optimisation level as release, so preview/export speed on the phone stays
-# representative, but no LTO and parallel codegen units, which is most of
-# what makes a release build take ~12 minutes on a 4-core runner. Four units,
-# not sixteen: at opt-level 3 the parallel rustc processes exhaust the
-# 16 GB CI runner (run #4 died 7m35s into Build). Tag
-# releases never use this profile.
-[profile.fast]
-inherits = "release"
-lto = false
-codegen-units = 4
-
 # Decoding and compositing are unusably slow in an unoptimised build, even when
 # the rest of the engine is being debugged.
 [profile.dev.package."*"]
