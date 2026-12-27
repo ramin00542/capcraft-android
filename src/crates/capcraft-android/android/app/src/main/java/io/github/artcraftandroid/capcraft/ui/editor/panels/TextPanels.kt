@@ -295,7 +295,7 @@ fun TextPanel(vm: EditorViewModel, clipId: String?, startTab: Int = 3) {
                 modifier = Modifier
                     .weight(1f)
                     .clip(RoundedCornerShape(8.dp))
-                    .background(Color(0xFF3A3A3A))
+                    .background(Palette.CardPressed)
                     .padding(horizontal = 12.dp, vertical = 11.dp)
                     .focusRequester(focus)
                     .onFocusChanged { if (it.isFocused) tab = 0 },
@@ -406,7 +406,7 @@ fun TextPanel(vm: EditorViewModel, clipId: String?, startTab: Int = 3) {
                                 row.forEach { (f, typeface) ->
                                     if (f.isEmpty()) {
                                         Column(
-                                            Modifier.weight(1f).height(46.dp).clip(RoundedCornerShape(6.dp)).background(Color(0xFF333333))
+                                            Modifier.weight(1f).height(46.dp).clip(RoundedCornerShape(6.dp)).background(Palette.Card)
                                                 .clickable { importFont.launch(FONT_TYPES) },
                                             horizontalAlignment = Alignment.CenterHorizontally,
                                             verticalArrangement = Arrangement.Center,
@@ -422,7 +422,7 @@ fun TextPanel(vm: EditorViewModel, clipId: String?, startTab: Int = 3) {
                                             .weight(1f)
                                             .height(46.dp)
                                             .clip(RoundedCornerShape(6.dp))
-                                            .background(Color(0xFF333333))
+                                            .background(Palette.Card)
                                             .then(if (selected) Modifier.border(2.dp, Color.White, RoundedCornerShape(6.dp)) else Modifier)
                                             .combinedClickable(
                                                 onClick = { change(null) { put("fontFamily", f) } },
@@ -494,7 +494,7 @@ internal fun FullTextEditor(start: String, onBack: () -> Unit, onDone: (String) 
         onDismissRequest = onBack,
         properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
-        Column(Modifier.fillMaxSize().background(Color(0xFF1E1E1E)).statusBarsPadding().navigationBarsPadding().imePadding()) {
+        Column(Modifier.fillMaxSize().background(Palette.Panel).statusBarsPadding().navigationBarsPadding().imePadding()) {
             Row(Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.minimumInteractiveComponentSize().size(44.dp).clickable(onClick = onBack), contentAlignment = Alignment.Center) {
                     Glyph(LucideIcons.ChevronLeft, Palette.Text, size = 26.dp, description = "Back")
@@ -579,7 +579,7 @@ private fun BubblesTab(style: JSONObject, onPick: (Bubble?) -> Unit) {
                             .weight(1f)
                             .aspectRatio(1f)
                             .clip(RoundedCornerShape(8.dp))
-                            .background(Color(0xFF333333))
+                            .background(Palette.Card)
                             .then(if (selected) Modifier.border(2.dp, Color.White, RoundedCornerShape(8.dp)) else Modifier)
                             .clickable { onPick(b) },
                         contentAlignment = Alignment.Center,
@@ -1560,7 +1560,7 @@ private fun CurvePart(vm: EditorViewModel, clipId: String) {
 @Composable
 private fun StyleTile(selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier.width(110.dp), content: @Composable () -> Unit) {
     Box(
-        modifier.height(40.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFF3A3A3A))
+        modifier.height(40.dp).clip(RoundedCornerShape(8.dp)).background(Palette.CardPressed)
             .then(if (selected) Modifier.border(1.5.dp, Color.White, RoundedCornerShape(8.dp)) else Modifier)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,

@@ -3,6 +3,8 @@ package io.github.artcraftandroid.capcraft.ui
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -23,55 +25,92 @@ import androidx.compose.ui.unit.sp
 import io.github.artcraftandroid.capcraft.ui.i18n.AppLanguage
 import io.github.artcraftandroid.capcraft.ui.i18n.LocalLanguagePack
 
-/** CapCraft's palette: a black editor with one cyan accent. */
+/** CapCraft's palette: dark editor by default, light when the theme says so. */
+class PaletteColors(
+    val Black: Color, val Chrome: Color, val Panel: Color, val Card: Color,
+    val CardPressed: Color, val Divider: Color, val Accent: Color, val OnAccent: Color,
+    val EditorTop: Color, val Timeline: Color, val DockSelected: Color, val DockBack: Color,
+    val DockText: Color, val Chip: Color, val HintRow: Color, val HintIcon: Color,
+    val Text: Color, val TextSecondary: Color, val TextTertiary: Color, val Disabled: Color,
+)
+private val DarkPalette = PaletteColors(
+    Black = Color(0xFF000000), Chrome = Color(0xFF0D0D0D), Panel = Color(0xFF1A1A1A),
+    Card = Color(0xFF242424), CardPressed = Color(0xFF2E2E2E), Divider = Color(0xFF2A2A2A),
+    Accent = Color(0xFF00CAE0), OnAccent = Color(0xFF1E2129), EditorTop = Color(0xFF141414),
+    Timeline = Color(0xFF1C1C1C), DockSelected = Color(0xFF262626), DockBack = Color(0xFF3C3C3C),
+    DockText = Color(0xFFD4D4D4), Chip = Color(0xFF292A2C), HintRow = Color(0xFF262626),
+    HintIcon = Color(0xFF8C8C8C), Text = Color(0xFFFFFFFF), TextSecondary = Color(0xFFA3A3A3),
+    TextTertiary = Color(0xFF8C8C8C), Disabled = Color(0xFF6B6B6B),
+)
+private val LightPalette = PaletteColors(
+    Black = Color(0xFFFFFFFF), Chrome = Color(0xFFF2F2F4), Panel = Color(0xFFFFFFFF),
+    Card = Color(0xFFF1F1F3), CardPressed = Color(0xFFE4E4E8), Divider = Color(0xFFDDDDE1),
+    Accent = Color(0xFF00879A), OnAccent = Color(0xFFFFFFFF), EditorTop = Color(0xFFECECF0),
+    Timeline = Color(0xFFF7F7F9), DockSelected = Color(0xFFE8E8EC), DockBack = Color(0xFFD8D8DE),
+    DockText = Color(0xFF2A2A30), Chip = Color(0xFFE8E8EC), HintRow = Color(0xFFF1F1F3),
+    HintIcon = Color(0xFF5F5F66), Text = Color(0xFF141418), TextSecondary = Color(0xFF55555E),
+    TextTertiary = Color(0xFF5F5F66), Disabled = Color(0xFF9A9AA2),
+)
+
 object Palette {
-    val Black = Color(0xFF000000)
-    /** The editor's chrome: top bar, timeline and dock. */
-    val Chrome = Color(0xFF0D0D0D)
-    /** Panels and sheets over the editor. */
-    val Panel = Color(0xFF1A1A1A)
-    /** Cards and raised rows. */
-    val Card = Color(0xFF242424)
-    val CardPressed = Color(0xFF2E2E2E)
-    val Divider = Color(0xFF2A2A2A)
-    val Accent = Color(0xFF00CAE0)
-    /** Words on the accent: the Export button's dark ink. */
-    val OnAccent = Color(0xFF1E2129)
-    /** The editor's top part: top bar, preview surround and play bar. */
-    val EditorTop = Color(0xFF141414)
-    /** The timeline and the bottom bar under it. */
-    val Timeline = Color(0xFF1C1C1C)
-    /** The bottom bar while a clip is selected, and the panels. */
-    val DockSelected = Color(0xFF262626)
-    /** The back button of a bottom bar level. */
-    val DockBack = Color(0xFF3C3C3C)
-    /** Labels and icons in the bottom bar. */
-    val DockText = Color(0xFFD4D4D4)
-    /** The resolution chip in the top bar. */
-    val Chip = Color(0xFF292A2C)
-    /** The "add audio" / "add text" rows and their tiles. */
-    val HintRow = Color(0xFF262626)
-    /** Was 6B6B70 (2.86:1 on HintRow, under the 3:1 non-text floor); 8C8C8C is AA-safe. */
-    val HintIcon = Color(0xFF8C8C8C)
-    val Text = Color(0xFFFFFFFF)
-    val TextSecondary = Color(0xFFA3A3A3)
-    /** Was 6B6B6B, which fails AA text contrast on every chrome surface. */
-    val TextTertiary = Color(0xFF8C8C8C)
-    /** Was 4D4D4D (barely perceptible); still clearly subordinate to DockText. */
-    val Disabled = Color(0xFF6B6B6B)
-    /** Timeline clip colours by row. */
+    var current by mutableStateOf(DarkPalette)
+        internal set
+    val Black get() = current.Black
+    val Chrome get() = current.Chrome
+    val Panel get() = current.Panel
+    val Card get() = current.Card
+    val CardPressed get() = current.CardPressed
+    val Divider get() = current.Divider
+    val Accent get() = current.Accent
+    val OnAccent get() = current.OnAccent
+    val EditorTop get() = current.EditorTop
+    val Timeline get() = current.Timeline
+    val DockSelected get() = current.DockSelected
+    val DockBack get() = current.DockBack
+    val DockText get() = current.DockText
+    val Chip get() = current.Chip
+    val HintRow get() = current.HintRow
+    val HintIcon get() = current.HintIcon
+    val Text get() = current.Text
+    val TextSecondary get() = current.TextSecondary
+    val TextTertiary get() = current.TextTertiary
+    val Disabled get() = current.Disabled
+    /** Timeline clip colours by row (same in both themes). */
     val TextClip = Color(0xFFE67300)
-    /** Captions, a lighter amber than titles. */
     val CaptionClip = Color(0xFFDA9208)
     val EffectClip = Color(0xFF7E61EE)
     val FilterClip = Color(0xFFE36BBF)
     val StickerClip = Color(0xFFDCB108)
     val AudioClip = Color(0xFF14424A)
-    /** Beat marks on sound clips. */
     val Beat = Color(0xFFFFD60A)
     val AudioWave = Color(0xFF2FD4E8)
     val OverlayClip = Color(0xFF2B2B2B)
     val Danger = Color(0xFFFF4D4F)
+}
+
+/** Appearance: system / light / dark, kept in settings. Default system. */
+object AppTheme {
+    var mode by mutableStateOf("system")
+        private set
+    private var loaded = false
+    fun ensureLoaded(context: android.content.Context) {
+        if (loaded) return
+        loaded = true
+        mode = context.getSharedPreferences("capcraft-settings", android.content.Context.MODE_PRIVATE)
+            .getString("theme-mode", "system") ?: "system"
+    }
+    fun next(context: android.content.Context): String {
+        val options = listOf("system", "light", "dark")
+        mode = options[(options.indexOf(mode) + 1) % options.size]
+        context.getSharedPreferences("capcraft-settings", android.content.Context.MODE_PRIVATE)
+            .edit().putString("theme-mode", mode).apply()
+        return mode
+    }
+    @Composable fun dark(): Boolean = when (mode) {
+        "light" -> false
+        "dark" -> true
+        else -> isSystemInDarkTheme()
+    }
 }
 
 /**
@@ -161,6 +200,9 @@ private fun typographyWith(family: FontFamily?): Typography {
 fun CapCraftTheme(content: @Composable () -> Unit) {
     val context = LocalContext.current
     AppLanguage.ensureLoaded(context)
+    AppTheme.ensureLoaded(context)
+    val dark = AppTheme.dark()
+    Palette.current = if (dark) DarkPalette else LightPalette
     val pack = AppLanguage.resolveActive(
         id = AppLanguage.selectedId,
         builtIns = AppLanguage.builtInPacks,
@@ -177,14 +219,19 @@ fun CapCraftTheme(content: @Composable () -> Unit) {
     ) {
         MaterialTheme(
             typography = typographyWith(uiFont),
-            colorScheme = darkColorScheme(
-                primary = Palette.Accent,
-                onPrimary = Palette.OnAccent,
-                background = Palette.Black,
-                surface = Palette.Panel,
-                onSurface = Palette.Text,
-                onBackground = Palette.Text,
-            ),
+            colorScheme = if (dark) {
+                darkColorScheme(
+                    primary = Palette.Accent, onPrimary = Palette.OnAccent,
+                    background = Palette.Black, surface = Palette.Panel,
+                    onSurface = Palette.Text, onBackground = Palette.Text,
+                )
+            } else {
+                lightColorScheme(
+                    primary = Palette.Accent, onPrimary = Palette.OnAccent,
+                    background = Palette.Black, surface = Palette.Panel,
+                    onSurface = Palette.Text, onBackground = Palette.Text,
+                )
+            },
             content = content,
         )
     }
