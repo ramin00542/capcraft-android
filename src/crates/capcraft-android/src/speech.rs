@@ -415,7 +415,11 @@ impl MobileSession {
                     }
                 }
                 if captions.is_empty() {
-                    listener.on_failed("No speech was found.".to_owned());
+                    listener.on_failed(
+                        "No speech was found. Check the caption language matches the \
+                         speech, and try a larger model for quiet audio."
+                            .to_owned(),
+                    );
                     return;
                 }
                 captions.sort_by(|a, b| a.0.total_cmp(&b.0));
