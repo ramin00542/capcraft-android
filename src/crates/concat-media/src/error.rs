@@ -42,6 +42,24 @@ pub enum Error {
         hardware: bool,
     },
 
+    /// An encoder refused a frame or produced a packet the muxer would
+    /// not take, with FFmpeg's "Invalid data found" - on some phones the
+    /// hardware component does this part way through an export it had
+    /// accepted. Told apart, like [`Error::Stalled`], so the export can
+    /// go again on the CPU.
+    #[error("{operation} failed for {path}: {detail}")]
+    EncoderFailed {
+        /// The step that failed: "encode" or "write packet".
+        operation: &'static str,
+        /// The file being written.
+        path: PathBuf,
+        /// FFmpeg's own description of the error.
+        detail: String,
+        /// Whether the encoder that failed was the platform's hardware
+        /// rather than the CPU.
+        hardware: bool,
+    },
+
     /// An IO error on a file this crate reads or writes itself.
     #[error("io error on {path}")]
     Io {
@@ -123,5 +141,18 @@ impl Error {
     /// not one that going again would mend.
     pub fn stalled_on_hardware(&self) -> bool {
         matches!(self, Error::Stalled { hardware: true, .. })
+    }
+
+    /// Whether this is the platform's hardware encoder having failed part
+    /// way through - stopped taking frames, or refused one / produced an
+    /// invalid packet - so an export can go again on the CPU. A failure
+    /// on the CPU, or any other failure, is not one that going again
+    /// would mend.
+    pub fn hardware_encoder_failed(&self) -> bool {
+        matches!(
+            self,
+            Error::Stalled { hardware: true, .. }
+                | Error::EncoderFailed { hardware: true, .. }
+        )
     }
 }

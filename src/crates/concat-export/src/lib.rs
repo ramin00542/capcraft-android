@@ -2189,7 +2189,7 @@ fn again_in_software(
     frame: i64,
     total: i64,
 ) -> Result<(), String> {
-    if options.software_only || !error.stalled_on_hardware() {
+    if options.software_only || !error.hardware_encoder_failed() {
         return Err(failed_encoding(error, options));
     }
     log::warn!(
@@ -2204,7 +2204,7 @@ fn again_in_software(
 fn failed_encoding(error: &concat_media::Error, options: &EncodeOptions) -> String {
     if options.software_only {
         format!(
-            "the hardware encoder stopped taking frames part way through, and the slower \
+            "the hardware encoder failed part way through, and the slower \
              software encoder the export went on with failed too: {error}"
         )
     } else {
@@ -4084,6 +4084,23 @@ mod tests {
         let mut options = EncodeOptions::default();
         assert!(again_in_software(&refused, &mut options, 30, 480).is_err());
         assert!(!cpu_first.software_only && !options.software_only);
+
+        // A hardware encoder answering "Invalid data found" part way
+        // through (#91) goes again on the CPU too; the same on the CPU
+        // does not.
+        let invalid = |hardware| concat_media::Error::EncoderFailed {
+            operation: "encode",
+            path: "out.mp4".into(),
+            detail: "Invalid data found when processing input".to_owned(),
+            hardware,
+        };
+        let mut options = EncodeOptions::default();
+        again_in_software(&invalid(true), &mut options, 120, 480)
+            .expect("invalid data from the hardware goes again");
+        assert!(options.software_only);
+        let mut cpu_first = EncodeOptions::default();
+        assert!(again_in_software(&invalid(false), &mut cpu_first, 30, 480).is_err());
+        assert!(!cpu_first.software_only);
     }
 
     /// Only Linux is told to install a software renderer: a phone has
