@@ -346,7 +346,7 @@ fun TextPanel(vm: EditorViewModel, clipId: String?, startTab: Int = 3) {
                     contentAlignment = Alignment.Center,
                 ) { if (toAll) Box(Modifier.size(7.dp).clip(CircleShape).background(Color.Black)) }
                 Spacer(Modifier.width(8.dp))
-                Text("Apply to all captions", style = Type.Small.copy(color = Palette.Text))
+                Text(tr("Apply to all captions"), style = Type.Small.copy(color = Palette.Text))
             }
         }
         if (tab != 0) {
@@ -448,7 +448,7 @@ fun TextPanel(vm: EditorViewModel, clipId: String?, startTab: Int = 3) {
                     5 -> {
                         val made = id
                         if (made == null) {
-                            Text("Type the words first, then choose how they come and go.", style = Type.Small, modifier = Modifier.padding(top = 16.dp))
+                            Text(tr("Type the words first, then choose how they come and go."), style = Type.Small, modifier = Modifier.padding(top = 16.dp))
                         } else {
                             AnimationChoices(vm, made)
                         }
@@ -758,7 +758,7 @@ private fun wornSignature(vm: EditorViewModel, clipId: String, style: JSONObject
 @Composable
 private fun WordArtTab(vm: EditorViewModel, clipId: String?, style: JSONObject, change: (String?, JSONObject.() -> Unit) -> Unit) {
     val made = clipId ?: run {
-        Text("Type the words first, then give them an effect.", style = Type.Small, modifier = Modifier.padding(16.dp))
+        Text(tr("Type the words first, then give them an effect."), style = Type.Small, modifier = Modifier.padding(16.dp))
         return
     }
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -804,7 +804,7 @@ private fun WordArtTab(vm: EditorViewModel, clipId: String?, style: JSONObject, 
 
     KindsRow(WORD_ART_KINDS, kind, query, { kind = it; keptTab = false }, { query = it }, "Search effects", keptTab) { keptTab = true }
     if (keptTab && shown.isEmpty()) {
-        Text("Press and hold one to keep it here", style = Type.Small, modifier = Modifier.padding(vertical = 24.dp))
+        Text(tr("Press and hold one to keep it here"), style = Type.Small, modifier = Modifier.padding(vertical = 24.dp))
     }
     val none = if (words.isEmpty() && !keptTab) 1 else 0
     Column(Modifier.padding(vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -961,7 +961,7 @@ private fun TemplatesTab(style: JSONObject, onKept: (Boolean) -> Unit, onPick: (
     }
     KindsRow(TEMPLATE_KINDS, kind, query, { kind = it; keptTab = false }, { query = it }, "Search templates", keptTab) { keptTab = true }
     if (keptTab && shown.isEmpty()) {
-        Text("Press and hold one to keep it here", style = Type.Small, modifier = Modifier.padding(vertical = 24.dp))
+        Text(tr("Press and hold one to keep it here"), style = Type.Small, modifier = Modifier.padding(vertical = 24.dp))
     }
     Column(Modifier.padding(vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         shown.chunked(4).forEach { row ->
@@ -1250,7 +1250,7 @@ private fun StylesTab(
     }
     Spacer(Modifier.height(4.dp))
     if (part in setOf(2, 4, 5) && clipId == null) {
-        Text("Type the words first, then give them this.", style = Type.Small, modifier = Modifier.padding(top = 12.dp))
+        Text(tr("Type the words first, then give them this."), style = Type.Small, modifier = Modifier.padding(top = 12.dp))
         return
     }
     when (part) {

@@ -1,5 +1,7 @@
 package io.github.artcraftandroid.capcraft.ui.editor.panels
 
+import io.github.artcraftandroid.capcraft.ui.i18n.trf
+
 import android.graphics.Bitmap
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -453,7 +455,7 @@ internal fun ColumnScope.QualityContent(vm: EditorViewModel) {
     var held by remember(which, clip?.id) { mutableStateOf<Float?>(null) }
     when {
         smoothing != null -> Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("Smoothing the motion… ${((smoothing ?: 0f) * 100).roundToInt()}%", style = Type.Small.copy(color = Palette.Text), modifier = Modifier.weight(1f))
+            Text(trf("Smoothing the motion… %d%%", ((smoothing ?: 0f) * 100).roundToInt())), style = Type.Small.copy(color = Palette.Text), modifier = Modifier.weight(1f))
             Text(
                 "Cancel",
                 style = Type.Small.copy(color = Palette.Text),
@@ -461,14 +463,14 @@ internal fun ColumnScope.QualityContent(vm: EditorViewModel) {
             )
         }
         evening != null -> Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("Removing flickers… ${((evening ?: 0f) * 100).roundToInt()}%", style = Type.Small.copy(color = Palette.Text), modifier = Modifier.weight(1f))
+            Text(trf("Removing flickers… %d%%", ((evening ?: 0f) * 100).roundToInt())), style = Type.Small.copy(color = Palette.Text), modifier = Modifier.weight(1f))
             Text(
                 "Cancel",
                 style = Type.Small.copy(color = Palette.Text),
                 modifier = Modifier.clickable { runCatching { io.github.artcraftandroid.capcraft.core.cancelDeflicker() } }.padding(8.dp),
             )
         }
-        working -> Text("Reading the picture…", style = Type.Small.copy(color = Palette.TextSecondary), modifier = Modifier.padding(horizontal = 20.dp))
+        working -> Text(tr("Reading the picture…"), style = Type.Small.copy(color = Palette.TextSecondary), modifier = Modifier.padding(horizontal = 20.dp))
         strength != null -> ValueSlider(
             value = held ?: strength.toFloat(),
             range = 0f..100f,

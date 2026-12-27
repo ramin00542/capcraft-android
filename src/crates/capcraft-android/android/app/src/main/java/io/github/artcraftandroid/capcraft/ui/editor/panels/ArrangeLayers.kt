@@ -1,5 +1,7 @@
 package io.github.artcraftandroid.capcraft.ui.editor.panels
 
+import io.github.artcraftandroid.capcraft.ui.i18n.tr
+
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -96,7 +98,7 @@ fun ArrangeLayersPanel(vm: EditorViewModel) {
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         if (layers.isEmpty()) {
-                            Text("Nothing on screen here to arrange", style = Type.Small)
+                            Text(tr("Nothing on screen here to arrange"), style = Type.Small)
                         }
                         val slot = with(LocalDensity.current) { (LAYER_TILE + 10.dp).toPx() }
                         layers.forEachIndexed { i, c ->

@@ -1,5 +1,7 @@
 package io.github.artcraftandroid.capcraft.ui.editor.panels
 
+import io.github.artcraftandroid.capcraft.ui.i18n.tr
+
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -79,7 +81,7 @@ fun SpeedCurveEditor(vm: EditorViewModel, clip: ClipView, start: List<Pair<Doubl
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Row(Modifier.clickable(onClick = onBack).padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Glyph(LucideIcons.ChevronLeft, Palette.Text, size = 18.dp)
-                Text("Curves", style = Type.Small.copy(color = Palette.Text))
+                Text(tr("Curves"), style = Type.Small.copy(color = Palette.Text))
             }
             Spacer(Modifier.weight(1f))
             Text("%.1fs → %.1fs".format(sourceSeconds, sourceSeconds / meanOf(points)), style = Type.Small)
