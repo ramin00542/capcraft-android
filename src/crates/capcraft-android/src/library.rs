@@ -134,11 +134,14 @@ pub fn duplicate_project(path: String, name: String) -> Result<ProjectSummary, M
     let from = inside_library(&path)?;
     let root = &context()?.projects;
     let to = fresh_folder(root)?;
-    copy_tree(&from, &to, &from.join("cache"))
-        .map_err(|error| format!("could not copy the project: {error}"))?;
-    // the copies clips are pointed at live in the cache too, and cannot be made again from it
-    copy_kept_copies(&from.join("cache"), &to.join("cache"))
-        .map_err(|error| format!("could not copy the project: {error}"))?;
+    // A copy that fails half way leaves no broken project behind.
+    let copied = copy_tree(&from, &to, &from.join("cache"))
+        // the copies clips are pointed at live in the cache too, and cannot be made again from it
+        .and_then(|()| copy_kept_copies(&from.join("cache"), &to.join("cache")));
+    if let Err(error) = copied {
+        let _ = std::fs::remove_dir_all(&to);
+        return Err(format!("could not copy the project: {error}").into());
+    }
     // Media paths in the document name the old folder: point them here.
     let old = from.to_string_lossy().into_owned();
     let new = to.to_string_lossy().into_owned();
@@ -201,10 +204,12 @@ pub fn trash_project(path: String) -> Result<(), MobileError> {
         .file_name()
         .ok_or_else(|| MobileError::Failed("That is not a project.".to_owned()))?;
     let place = free_place(&trash_root()?, name);
+    // The marker is written before the move: a project in the trash
+    // without one must never read as older than the keeping time.
+    std::fs::write(folder.join(TRASHED_AT), now_ms().to_string())
+        .map_err(|error| MobileError::Failed(format!("could not mark the project: {error}")))?;
     std::fs::rename(&folder, &place)
-        .map_err(|error| MobileError::Failed(format!("could not move the project: {error}")))?;
-    std::fs::write(place.join(TRASHED_AT), now_ms().to_string())
-        .map_err(|error| MobileError::Failed(format!("could not mark the project: {error}")))
+        .map_err(|error| MobileError::Failed(format!("could not move the project: {error}")))
 }
 
 /// The projects in the trash, the last put there first; those kept past
@@ -222,10 +227,14 @@ pub fn list_trash() -> Result<Vec<ProjectSummary>, MobileError> {
         if !path.is_dir() || !projects::is_project(&path) {
             continue;
         }
+        // No readable marker: treat it as just put there, never as
+        // past the keeping time - deleting on a missing file is how a
+        // project vanished the day it was trashed.
         let at = std::fs::read_to_string(path.join(TRASHED_AT))
             .ok()
             .and_then(|text| text.trim().parse::<u64>().ok())
-            .unwrap_or(0);
+            .filter(|at| *at > 0)
+            .unwrap_or_else(now_ms);
         if at < oldest {
             let _ = std::fs::remove_dir_all(&path);
             continue;
