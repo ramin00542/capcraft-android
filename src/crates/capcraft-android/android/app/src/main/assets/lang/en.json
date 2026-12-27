@@ -404,6 +404,8 @@
     "Storage": "Storage",
     "About": "About",
     "Preview proxies": "Preview proxies",
-    "Clear preview proxies? Playback may lag until they are made again; projects are kept.": "Clear preview proxies? Playback may lag until they are made again; projects are kept."
+    "Clear preview proxies? Playback may lag until they are made again; projects are kept.": "Clear preview proxies? Playback may lag until they are made again; projects are kept.",
+    "Not enough free space for this export": "Not enough free space for this export",
+    "4K 60fps": "4K 60fps"
   }
 }

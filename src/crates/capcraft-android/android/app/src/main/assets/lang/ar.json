@@ -404,6 +404,8 @@
     "Storage": "التخزين",
     "About": "حول",
     "Preview proxies": "نسخ المعاينة",
-    "Clear preview proxies? Playback may lag until they are made again; projects are kept.": "حذف نسخ المعاينة؟ قد يتقطع التشغيل حتى تُصنع من جديد؛ المشاريع تبقى."
+    "Clear preview proxies? Playback may lag until they are made again; projects are kept.": "حذف نسخ المعاينة؟ قد يتقطع التشغيل حتى تُصنع من جديد؛ المشاريع تبقى.",
+    "Not enough free space for this export": "لا توجد مساحة حرة كافية لهذا التصدير",
+    "4K 60fps": "4K 60fps"
   }
 }

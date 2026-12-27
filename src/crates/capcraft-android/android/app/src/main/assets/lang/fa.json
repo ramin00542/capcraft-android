@@ -404,6 +404,8 @@
     "Storage": "حافظه",
     "About": "درباره",
     "Preview proxies": "پروکسی‌های پیش‌نمایش",
-    "Clear preview proxies? Playback may lag until they are made again; projects are kept.": "پروکسی‌های پیش‌نمایش پاک شوند؟ تا ساخته‌شدن دوباره ممکن است پخش لگ داشته باشد؛ پروژه‌ها می‌مانند."
+    "Clear preview proxies? Playback may lag until they are made again; projects are kept.": "پروکسی‌های پیش‌نمایش پاک شوند؟ تا ساخته‌شدن دوباره ممکن است پخش لگ داشته باشد؛ پروژه‌ها می‌مانند.",
+    "Not enough free space for this export": "فضای خالی برای این اکسپورت کافی نیست",
+    "4K 60fps": "4K ۶۰ فریم"
   }
 }
