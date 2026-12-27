@@ -382,7 +382,12 @@ private fun writeMediaStore(
             }
             if (usePending) {
                 val done = ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }
-                resolver.update(uri, done, null, null)
+                // Confirm the publish actually landed: a file left pending
+                // is invisible in the gallery, and reporting success here
+                // would delete the cache copy of an export nobody can see.
+                if (resolver.update(uri, done, null, null) < 1) {
+                    throw java.io.IOException("MediaStore did not publish the file")
+                }
             }
             return uri
         } catch (_: Throwable) {
@@ -401,7 +406,14 @@ private fun fallbackFileUri(
 ): Uri? = runCatching {
     val base = context.getExternalFilesDir(externalType) ?: File(context.filesDir, "exports")
     val dir = File(base, "CapCraft").apply { mkdirs() }
-    val dest = File(dir, name)
+    // Names carry one-second resolution; two exports in the same second
+    // must not overwrite each other.
+    var dest = File(dir, name)
+    var suffix = 1
+    while (dest.exists()) {
+        dest = File(dir, name.substringBeforeLast('.') + "_" + suffix + "." + name.substringAfterLast('.'))
+        suffix++
+    }
     dest.outputStream().buffered().use { out ->
         writeTo(out)
         out.flush()
@@ -436,7 +448,10 @@ private fun publishPhoto(context: Context, picture: Bitmap): Uri? {
 private fun publishGif(context: Context, file: File): Uri? {
     if (!file.isFile || file.length() <= 0L) return null
     val writer: (java.io.OutputStream) -> Unit = { out ->
-        file.inputStream().use { it.copyTo(out, 1 shl 16) }
+        // A short copy must fail, not publish a truncated file and delete
+        // the only complete copy.
+        val copied = file.inputStream().use { it.copyTo(out, 1 shl 16) }
+        if (copied != file.length()) throw java.io.IOException("copy was truncated")
     }
     val uri = writeMediaStore(
         context,
@@ -454,7 +469,10 @@ private fun publishGif(context: Context, file: File): Uri? {
 private fun publish(context: Context, file: File): Uri? {
     if (!file.isFile || file.length() <= 0L) return null
     val writer: (java.io.OutputStream) -> Unit = { out ->
-        file.inputStream().use { it.copyTo(out, 1 shl 16) }
+        // A short copy must fail, not publish a truncated file and delete
+        // the only complete copy.
+        val copied = file.inputStream().use { it.copyTo(out, 1 shl 16) }
+        if (copied != file.length()) throw java.io.IOException("copy was truncated")
     }
     val uri = writeMediaStore(
         context,
