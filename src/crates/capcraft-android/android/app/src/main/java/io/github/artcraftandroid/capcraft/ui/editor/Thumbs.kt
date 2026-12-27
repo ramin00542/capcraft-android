@@ -10,8 +10,10 @@ import io.github.artcraftandroid.capcraft.engine.Threads
 import io.github.artcraftandroid.capcraft.engine.toBitmap
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * The timeline's pictures and waveforms, made off the main thread and kept in memory. A miss starts
@@ -20,11 +22,21 @@ import kotlinx.coroutines.launch
 object Thumbs {
     val version = mutableIntStateOf(0)
     private val scope = CoroutineScope(SupervisorJob() + Threads.thumbnails)
-    private val strips = object : LruCache<String, Bitmap>(64 * 1024 * 1024) {
+    private val strips = object : LruCache<String, Bitmap>(32 * 1024 * 1024) {
         override fun sizeOf(key: String, value: Bitmap) = value.byteCount
     }
     private val waves = LruCache<String, FloatArray>(256)
     private val pending = ConcurrentHashMap.newKeySet<String>()
+
+    /** Gives back cached strips and waveforms when memory runs low or a project closes. */
+    fun trim(clearAll: Boolean = false) {
+        if (clearAll) {
+            strips.evictAll()
+            waves.evictAll()
+        } else {
+            strips.trimToSize(strips.maxSize() / 2)
+        }
+    }
 
     /** A strip of [count] frames of [path] between two source times, [height] pixels tall. */
     fun strip(path: String, fromUs: Long, toUs: Long, count: Int, height: Int): Bitmap? {
@@ -35,7 +47,7 @@ object Thumbs {
                 runCatching { filmstrip(path, fromUs, toUs, count.toUInt(), height.toUInt()).toBitmap() }
                     .getOrNull()?.let { strips.put(key, it) }
                 pending.remove(key)
-                version.intValue++
+                withContext(Dispatchers.Main) { version.intValue++ }
             }
         }
         return null
@@ -49,7 +61,7 @@ object Thumbs {
             scope.launch {
                 runCatching { still(path, atUs, width.toUInt()).toBitmap() }.getOrNull()?.let { strips.put(key, it) }
                 pending.remove(key)
-                version.intValue++
+                withContext(Dispatchers.Main) { version.intValue++ }
             }
         }
         return null
@@ -64,7 +76,7 @@ object Thumbs {
                 runCatching { waveform(path, project, fromUs, toUs, buckets.toUInt()).toFloatArray() }
                     .getOrNull()?.let { waves.put(key, it) }
                 pending.remove(key)
-                version.intValue++
+                withContext(Dispatchers.Main) { version.intValue++ }
             }
         }
         return null
