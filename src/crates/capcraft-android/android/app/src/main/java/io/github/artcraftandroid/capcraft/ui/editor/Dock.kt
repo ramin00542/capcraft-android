@@ -292,6 +292,7 @@ private fun groupTools(vm: EditorViewModel, id: String, pickers: Pickers): List<
         Tool("voiceover", "Record", LucideIcons.Mic) { vm.panel = Panel.Voiceover },
         divider("d-audiomake"),
         Tool("texttoaudio", "Text to audio", LucideIcons.AudioLines) { vm.panel = Panel.Speech(null) },
+        Tool("removesilence", "Remove silence", LucideIcons.AudioWaveform) { vm.panel = Panel.Silence },
     )
     "text" -> listOf(
         Tool("addtext", "Add text", LucideIcons.Type) { vm.panel = Panel.Text(null) },

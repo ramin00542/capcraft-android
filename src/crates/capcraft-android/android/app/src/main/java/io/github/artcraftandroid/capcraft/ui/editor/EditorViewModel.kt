@@ -106,6 +106,7 @@ sealed interface Panel {
     data object EnterCaptions : Panel
     data object BatchEdit : Panel
     data object Beats : Panel
+    data object Silence : Panel
     data object Stabilize : Panel
 
     /** What a package picker applies to. */
@@ -1141,6 +1142,25 @@ class EditorViewModel(app: Application, val path: String) : AndroidViewModel(app
             val result = withContext(Threads.commands) { runCatching { s.reverse(clip.id) } }
             busy = null
             result.onSuccess { timeline = it; scheduleSave() }.onFailure { fail(it) }
+        }
+    }
+
+    /** Cuts quiet stretches of at least [thresholdUs] out of the main track directly, no transcript needed. */
+    fun removeSilence(thresholdUs: Long) {
+        val s = session ?: return
+        viewModelScope.launch {
+            busy = "Removing silence"
+            val result = withContext(Threads.commands) {
+                runCatching { s.removePauses(thresholdUs, transcript.orEmpty()) }
+            }
+            busy = null
+            result.onSuccess {
+                timeline = it.view
+                if (transcript != null) transcript = it.lines
+                panel = null
+                scheduleSave()
+                message = "Silence removed - Undo brings it back"
+            }.onFailure { fail(it) }
         }
     }
 

@@ -126,7 +126,7 @@ impl MobileSession {
                 .iter()
                 .filter(|clip| {
                     clip.track_id == main.id
-                        && clip.kind == ClipKind::Video
+                        && matches!(clip.kind, ClipKind::Video | ClipKind::Audio)
                         && clip.muted != Some(true)
                 })
                 .filter_map(|clip| {

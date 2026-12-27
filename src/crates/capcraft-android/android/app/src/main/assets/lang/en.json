@@ -451,6 +451,11 @@
     "Appearance": "Appearance",
     "Light theme": "Light theme",
     "Dark theme": "Dark theme",
-    "System theme": "System theme"
+    "System theme": "System theme",
+    "Remove silence": "Remove silence",
+    "Cuts quiet stretches out of the main track. One Undo brings them back.": "Cuts quiet stretches out of the main track. One Undo brings them back.",
+    "Shorter cuts more pauses; longer only cuts long silences.": "Shorter cuts more pauses; longer only cuts long silences.",
+    "Removing silence": "Removing silence",
+    "Silence removed - Undo brings it back": "Silence removed - Undo brings it back"
   }
 }
