@@ -189,7 +189,18 @@ pub fn font_faces() -> Result<Vec<FontFace>, MobileError> {
     std::fs::create_dir_all(&folder)
         .map_err(|error| format!("could not create {}: {error}", folder.display()))?;
     let mut faces: Vec<FontFace> = Vec::new();
-    for (index, bytes) in concat_text::BASE_FONTS.iter().enumerate() {
+    // the base faces, then Vazirmatn's two, so the picker offers the
+    // Persian face the engine sets Persian titles in
+    let all: Vec<&[u8]> = concat_text::BASE_FONTS
+        .iter()
+        .map(|face| *face)
+        .chain(
+            concat_text::vazirmatn_fonts()
+                .iter()
+                .map(|face| face.as_slice()),
+        )
+        .collect();
+    for (index, bytes) in all.iter().enumerate() {
         let file = folder.join(format!("face-{index}.ttf"));
         let fresh = std::fs::metadata(&file).is_ok_and(|meta| meta.len() == bytes.len() as u64);
         if !fresh {

@@ -85,7 +85,7 @@ import io.github.artcraftandroid.capcraft.ui.i18n.tr
 
 /** The fonts the engine draws titles in. */
 val FONTS = listOf(
-    "Inter", "Montserrat", "Hanken Grotesk", "Space Grotesk", "Anton", "Bebas Neue", "Archivo Black",
+    "Vazirmatn", "Inter", "Montserrat", "Hanken Grotesk", "Space Grotesk", "Anton", "Bebas Neue", "Archivo Black",
     "Abril Fatface", "DM Serif Display", "Lobster", "Pacifico", "Permanent Marker", "Caveat Brush",
     "Bangers", "Staatliches", "Secular One", "Hammersmith One", "Londrina Solid", "Black Ops One",
     "Pixelify Sans", "Rubik Scribble", "Shadows Into Light Two", "Emilys Candy", "Frijole", "Mystery Quest",
@@ -97,7 +97,7 @@ private val FONT_KINDS = listOf("All", "Clean", "Bold", "Script", "Serif", "Fun"
 
 /** Which kind each bundled family is shown under, besides All. */
 private val FONT_KIND = mapOf(
-    "Inter" to "Clean", "Montserrat" to "Clean", "Hanken Grotesk" to "Clean", "Space Grotesk" to "Clean", "Kosugi Maru" to "Clean",
+    "Vazirmatn" to "Clean", "Inter" to "Clean", "Montserrat" to "Clean", "Hanken Grotesk" to "Clean", "Space Grotesk" to "Clean", "Kosugi Maru" to "Clean",
     "Anton" to "Bold", "Bebas Neue" to "Bold", "Archivo Black" to "Bold", "Staatliches" to "Bold", "Secular One" to "Bold",
     "Hammersmith One" to "Bold", "Londrina Solid" to "Bold", "Black Ops One" to "Bold", "Germania One" to "Bold",
     "Lobster" to "Script", "Pacifico" to "Script", "Caveat Brush" to "Script", "Shadows Into Light Two" to "Script", "Permanent Marker" to "Script",
@@ -373,6 +373,8 @@ fun TextPanel(vm: EditorViewModel, clipId: String?, startTab: Int = 3) {
                             }
                             put("background", t.plate ?: "")
                             put("shadow", t.shadow)
+                            t.size?.let { put("fontSize", it) }
+                            if (t.centered) put("align", "center")
                             // an empty title takes the template's words, to be typed over
                             if (text.isBlank()) {
                                 text = t.word
@@ -878,19 +880,34 @@ private class TextTemplate(
     val shadow: Boolean = false,
     /** Which of [TEMPLATE_KINDS] it is shown under, besides the first. */
     val kinds: Set<String> = emptySet(),
+    /** The size it sets, as a fraction of the frame's height; null keeps the title's own. */
+    val size: Double? = null,
+    /** Whether it centres the title, in the reels safe area, whatever it was. */
+    val centered: Boolean = false,
 ) {
     /** What it is kept under among the favourites. */
     val key: String get() = "$word|$family"
 }
 
 /** The kinds the Templates tab sorts its titles into; the first shows them all. */
-private val TEMPLATE_KINDS = listOf("Trending", "Bold", "Script", "Labels", "Fun", "Classic")
+private val TEMPLATE_KINDS = listOf("Trending", "Persian", "Bold", "Script", "Labels", "Fun", "Classic")
 
 /** The plain title every other template departs from. */
 private val DEFAULT_TEMPLATE = TextTemplate("", "Inter", "#ffffff", weight = 700)
 
 private val TEMPLATES = listOf(
     DEFAULT_TEMPLATE,
+    // Persian reels starters, our own words in Vazirmatn bold: short lines that
+    // fit a 9:16 frame's safe area, centred, sized to read at a glance. The
+    // engine shapes them right-to-left; the words are the user's to type over.
+    TextTemplate("تولدت مبارک!", "Vazirmatn", "#ffffff", weight = 700, plate = "#ff2d55", kinds = setOf("Persian", "Fun"), size = 0.065, centered = true),
+    TextTemplate("خانواده‌ی عزیزم", "Vazirmatn", "#ffffff", weight = 700, shadow = true, kinds = setOf("Persian", "Classic"), size = 0.06, centered = true),
+    TextTemplate("خاطره‌های قشنگ", "Vazirmatn", "#ffd166", weight = 700, shadow = true, kinds = setOf("Persian", "Classic"), size = 0.06, centered = true),
+    TextTemplate("فروش ویژه", "Vazirmatn", "#ffffff", weight = 700, plate = "#e53935", kinds = setOf("Persian", "Labels", "Bold"), size = 0.07, centered = true),
+    TextTemplate("تخفیف امروز", "Vazirmatn", "#111111", weight = 700, plate = "#ffd600", kinds = setOf("Persian", "Labels"), size = 0.065, centered = true),
+    TextTemplate("ادامه بده، می‌رسی", "Vazirmatn", "#ffcc00", weight = 700, stroke = "#000000", kinds = setOf("Persian", "Bold"), size = 0.06, centered = true),
+    TextTemplate("امروز روز توست", "Vazirmatn", "#ffffff", weight = 700, plate = "#7c4dff", kinds = setOf("Persian", "Labels"), size = 0.06, centered = true),
+    TextTemplate("ممنون که هستی", "Vazirmatn", "#ffffff", weight = 700, stroke = "#ff4081", kinds = setOf("Persian", "Fun"), size = 0.06, centered = true),
     TextTemplate("BIG NEWS", "Anton", "#ffffff", stroke = "#000000", kinds = setOf("Bold")),
     TextTemplate("Weekend", "Pacifico", "#ffd166", shadow = true, kinds = setOf("Script")),
     TextTemplate("SALE", "Bebas Neue", "#ffffff", plate = "#ff2d55", kinds = setOf("Labels", "Bold")),
@@ -1067,7 +1084,7 @@ private fun KindsRow(
             kinds.forEachIndexed { i, name ->
                 val on = i == chosen && !keptOn
                 Text(
-                    name,
+                    tr(name),
                     style = Type.Body.copy(fontSize = 14.sp, color = if (on) Palette.Text else Palette.TextSecondary, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal),
                     modifier = Modifier.clickable { onKind(i) }.padding(vertical = 4.dp),
                 )

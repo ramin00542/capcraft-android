@@ -577,6 +577,54 @@ pub const BASE_FONTS: [&[u8]; 41] = [
     include_bytes!("../fonts/ZenTokyoZoo-Regular.ttf"),
 ];
 
+/// Vazirmatn (SIL OFL 1.1, fonts/LICENSE-Vazirmatn.txt), the Persian face:
+/// Regular and Bold static instances of the variable font the Android
+/// interface already ships (vazirmatn v33.003), so a Persian title is set
+/// in the same face the interface is, at a real bold weight, instead of
+/// falling back to Noto Sans Arabic. Kept base64-encoded beside the other
+/// faces - the same form the interface's copy is kept in - and decoded
+/// once, on first use.
+pub fn vazirmatn_fonts() -> &'static [Vec<u8>; 2] {
+    static FONTS: std::sync::OnceLock<[Vec<u8>; 2]> = std::sync::OnceLock::new();
+    FONTS.get_or_init(|| {
+        [
+            decode_base64(include_str!("../fonts/Vazirmatn-Regular.ttf.b64")),
+            decode_base64(include_str!("../fonts/Vazirmatn-Bold.ttf.b64")),
+        ]
+    })
+}
+
+/// The bytes a base64 text holds, whitespace aside; anything that is not
+/// base64 is skipped rather than failing the face it carries.
+fn decode_base64(text: &str) -> Vec<u8> {
+    fn value(byte: u8) -> Option<u32> {
+        match byte {
+            b'A'..=b'Z' => Some(u32::from(byte - b'A')),
+            b'a'..=b'z' => Some(u32::from(byte - b'a') + 26),
+            b'0'..=b'9' => Some(u32::from(byte - b'0') + 52),
+            b'+' => Some(62),
+            b'/' => Some(63),
+            _ => None,
+        }
+    }
+    let mut out = Vec::with_capacity(text.len() / 4 * 3);
+    let mut acc: u32 = 0;
+    let mut bits = 0;
+    for byte in text.bytes() {
+        if byte == b'=' {
+            break;
+        }
+        let Some(v) = value(byte) else { continue };
+        acc = (acc << 6) | v;
+        bits += 6;
+        if bits >= 8 {
+            bits -= 8;
+            out.push((acc >> bits) as u8);
+        }
+    }
+    out
+}
+
 /// Noto Sans CJK SC, cut to GB 2312, Big5 level 1, JIS X 0208, KS X 1001's
 /// Hangul, the kana, the CJK punctuation and fullwidth forms, and every
 /// character in the shipped locales. Under three megabytes rather than
@@ -671,6 +719,9 @@ impl Fonts {
         }
         for face in BUNDLED.iter().chain(BASE_FONTS.iter()) {
             db.load_font_data(face.to_vec());
+        }
+        for face in vazirmatn_fonts() {
+            db.load_font_data(face.clone());
         }
         for face in SCRIPT_FALLBACKS {
             db.load_font_source(fontdb::Source::Binary(Arc::new(face)));
@@ -3468,6 +3519,29 @@ mod tests {
         assert_eq!((out.width, out.height), (640, 360));
         assert!(out.block_width > 0 && out.block_height > 0);
         assert!(out.block_width < 640);
+        assert!(opaque_pixels(&out.png) > 100);
+    }
+
+    /// Vazirmatn is in the engine at a real regular and bold, so a Persian
+    /// title naming it is set in it - not in a fallback - even with no
+    /// machine fonts to lend.
+    #[test]
+    fn vazirmatn_is_there_at_regular_and_bold() {
+        for face in vazirmatn_fonts() {
+            assert!(face.len() > 100_000, "decoded, not the base64 text");
+            assert_eq!(&face[..4], &[0, 1, 0, 0], "a TrueType face");
+        }
+        let fonts = Fonts::with_system(false);
+        assert!(fonts.families().iter().any(|name| name == "Vazirmatn"));
+        let at = |weight: f64| TitleStyle {
+            font_family: "Vazirmatn".to_owned(),
+            font_weight: weight,
+            ..style("تولدت مبارک")
+        };
+        let regular = fonts.pick(&at(400.0)).expect("regular");
+        let bold = fonts.pick(&at(700.0)).expect("bold");
+        assert_ne!(regular, bold, "bold is its own face, not the regular");
+        let out = render(&fonts, &at(700.0), 640, 360).expect("renders");
         assert!(opaque_pixels(&out.png) > 100);
     }
 
