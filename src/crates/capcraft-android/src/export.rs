@@ -92,7 +92,9 @@ pub fn start_export(
         .begin()
         .map_err(|_| MobileError::Busy("An export is already running.".to_owned()))?;
     let mut request = session.export_request(&settings)?;
-    let allow_hevc_fallback = !settings.hevc;
+    // whichever codec was chosen, the other is the fallback: H.264 first
+    // (plays everywhere) retries as HEVC, HEVC (smaller) retries as H.264
+    let fallback_codec = if settings.hevc { VideoCodec::H264 } else { VideoCodec::Hevc };
     std::thread::Builder::new()
         .name("capcraft-export".to_owned())
         .spawn(move || {
@@ -108,10 +110,10 @@ pub fn start_export(
                 })
             };
             let mut result = run_once(&request);
-            if result.is_err() && !job.cancelled() && allow_hevc_fallback {
+            if result.is_err() && !job.cancelled() {
                 let _ = std::fs::remove_file(&request.output);
-                request.codec = VideoCodec::Hevc;
-                log::warn!("H.264 export failed; retrying with HEVC MediaCodec");
+                request.codec = fallback_codec;
+                log::warn!("export failed; retrying with the other codec");
                 if let Ok(hevc_result) =
                     std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| run_once(&request)))
                 {

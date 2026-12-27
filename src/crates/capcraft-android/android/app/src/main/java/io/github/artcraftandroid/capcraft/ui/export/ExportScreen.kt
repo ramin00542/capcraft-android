@@ -185,7 +185,7 @@ fun ExportScreen(vm: EditorViewModel, onClose: () -> Unit, onHome: () -> Unit) {
                 } else {
                     startExport(
                         s,
-                        ExportSettings(res.toUInt(), vm.exportFps.toUInt(), kbps.toUInt(), false, out),
+                        ExportSettings(res.toUInt(), vm.exportFps.toUInt(), kbps.toUInt(), vm.exportHevc, out),
                         listener,
                     )
                 }

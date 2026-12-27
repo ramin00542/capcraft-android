@@ -159,6 +159,57 @@ fun ExportSheet(vm: EditorViewModel, onExport: () -> Unit) {
                 // the suggestion is sticky, so it can be found again
                 vm.exportMbps = if (abs(chosen - suggested) <= max(1, suggested / 10)) null else chosen
             }
+            // one-tap presets (idea from CapCraft Pro): set resolution, frame rate
+            // and bitrate together; the sliders above stay for fine-tuning
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
+                val presets = listOf(
+                    Triple("Reels 1080p", 1080, 30),
+                    Triple("YouTube 60fps", 1080, 60),
+                    Triple("4K", 2160, 30),
+                    Triple("WhatsApp", 720, 30),
+                )
+                presets.forEachIndexed { i, (label, presetRes, presetFps) ->
+                    if (i > 0) Spacer(Modifier.width(8.dp))
+                    val active = vm.exportResolution == presetRes && vm.exportFps == presetFps
+                    Box(
+                        Modifier.weight(1f).height(36.dp).clip(RoundedCornerShape(8.dp))
+                            .background(if (active) Palette.Accent else Palette.Chip)
+                            .clickable {
+                                vm.exportResolution = presetRes
+                                vm.exportFps = presetFps
+                                vm.exportMbps = if (label == "WhatsApp") {
+                                    // about 14 MB for the whole file, at least 1 Mbps
+                                    val secs = (t.durationUs / 1e6).coerceAtLeast(1.0)
+                                    (14.0 * 8 / secs).roundToInt().coerceIn(1, 10)
+                                } else null
+                            },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            tr(label),
+                            style = Type.Small.copy(fontSize = 13.sp, color = if (active) Palette.OnAccent else Palette.DockText),
+                            maxLines = 1,
+                        )
+                    }
+                }
+            }
+            // codec: H.264 plays everywhere; HEVC is smaller (idea from CapCraft Pro).
+            // Either way the engine retries with the other codec if one fails.
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(tr("Codec"), style = Type.Body.copy(fontSize = 16.sp, color = Palette.DockText), modifier = Modifier.weight(1f))
+                listOf(false to "H.264", true to "HEVC").forEach { (hevc, label) ->
+                    val active = vm.exportHevc == hevc
+                    Box(
+                        Modifier.height(36.dp).clip(RoundedCornerShape(8.dp))
+                            .background(if (active) Palette.Accent else Palette.Chip)
+                            .clickable { vm.exportHevc = hevc }.padding(horizontal = 14.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(label, style = Type.Small.copy(fontSize = 13.sp, color = if (active) Palette.OnAccent else Palette.DockText), maxLines = 1)
+                    }
+                    Spacer(Modifier.width(8.dp))
+                }
+            }
             Divider()
             val kbps = exportKbps(vm, dims[0].toInt(), dims[1].toInt())
             val mb = (kbps + 128) / 8.0 / 1000.0 * (t.durationUs / 1e6)

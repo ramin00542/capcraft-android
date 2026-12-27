@@ -273,6 +273,10 @@
     "Manage": "管理",
     "Other": "その他",
     "CapCraft can see only the photos and videos you chose": "選択した写真と動画のみCapCraftに許可されています",
-    "Optimizing clip…": "クリップを最適化中…"
+    "Optimizing clip…": "クリップを最適化中…",
+    "Codec": "コーデック",
+    "Reels 1080p": "リール 1080p",
+    "YouTube 60fps": "YouTube 60fps",
+    "WhatsApp": "WhatsApp"
   }
 }

@@ -660,6 +660,8 @@ class EditorViewModel(app: Application, val path: String) : AndroidViewModel(app
     private var chosenFps: Int? by mutableStateOf(null)
     /** The bitrate chosen, megabits a second, or null for the one suggested for the video. */
     var exportMbps: Int? by mutableStateOf(null)
+    /** The export uses HEVC (smaller file) rather than H.264 (plays everywhere). */
+    var exportHevc by mutableStateOf(false)
     /** The export settings sheet is down. */
     var exportSheet by mutableStateOf(false)
     /** The export makes a GIF rather than a video. */
