@@ -37,8 +37,9 @@ pub struct ExportSettings {
     pub fps: u32,
     /// Target bitrate in kbps; 0 lets the encoder choose for the size.
     pub bitrate_kbps: u32,
-    /// H.265 rather than H.264.
-    pub hevc: bool,
+    /// The codec by the engine's name: "h264", "hevc" or "av1" (Concat's
+    /// VideoCodec; AV1 is smallest where the phone has an encoder for it).
+    pub codec: String,
     /// The file to write.
     pub output: String,
 }
@@ -92,9 +93,10 @@ pub fn start_export(
         .begin()
         .map_err(|_| MobileError::Busy("An export is already running.".to_owned()))?;
     let mut request = session.export_request(&settings)?;
-    // whichever codec was chosen, the other is the fallback: H.264 first
-    // (plays everywhere) retries as HEVC, HEVC (smaller) retries as H.264
-    let fallback_codec = if settings.hevc { VideoCodec::H264 } else { VideoCodec::Hevc };
+    // whichever codec was chosen, a safer one is the fallback: AV1 (many
+    // phones have no encoder for it) retries as HEVC, HEVC as H.264, and
+    // H.264 as HEVC
+    let fallback_codec = fallback_of(request.codec);
     std::thread::Builder::new()
         .name("capcraft-export".to_owned())
         .spawn(move || {
@@ -141,6 +143,14 @@ pub fn start_export(
     Ok(())
 }
 
+/// The codec an export retries with when the chosen one fails to open.
+fn fallback_of(codec: VideoCodec) -> VideoCodec {
+    match codec {
+        VideoCodec::Av1 | VideoCodec::H264 => VideoCodec::Hevc,
+        _ => VideoCodec::H264,
+    }
+}
+
 /// Asks the running export to stop.
 #[uniffi::export]
 pub fn cancel_export() {
@@ -185,11 +195,7 @@ impl MobileSession {
                 output: settings.output.clone(),
                 crf: 20,
                 preset: "veryfast".to_owned(),
-                codec: if settings.hevc {
-                    VideoCodec::Hevc
-                } else {
-                    VideoCodec::H264
-                },
+                codec: VideoCodec::parse(&settings.codec).unwrap_or_default(),
                 ten_bit: false,
                 // the target to hold; the phone's encoder holds it in VBR
                 rate_mode: RateMode::Cbr,
@@ -225,7 +231,7 @@ impl MobileSession {
 
 #[cfg(test)]
 mod tests {
-    use super::{Progress, export_size, fraction_of};
+    use super::{Progress, VideoCodec, export_size, fallback_of, fraction_of};
 
     fn at(frame: i64, total: i64, stage: &'static str) -> f32 {
         fraction_of(Progress {
@@ -233,6 +239,13 @@ mod tests {
             total,
             stage,
         })
+    }
+
+    #[test]
+    fn av1_falls_back_to_hevc() {
+        assert_eq!(fallback_of(VideoCodec::Av1), VideoCodec::Hevc);
+        assert_eq!(fallback_of(VideoCodec::Hevc), VideoCodec::H264);
+        assert_eq!(fallback_of(VideoCodec::H264), VideoCodec::Hevc);
     }
 
     #[test]
