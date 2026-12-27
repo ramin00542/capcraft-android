@@ -446,6 +446,7 @@
     "Shop video": "فيديو متجر",
     "Merge clips": "دمج المقاطع",
     "Merging": "جارٍ الدمج",
-    "Clips merged - Undo brings them back": "تم دمج المقاطع - التراجع يعيدها"
+    "Clips merged - Undo brings them back": "تم دمج المقاطع - التراجع يعيدها",
+    "ProRes 4444: transparent .mov for overlays. Very large file; the gallery may not play it.": "ProRes 4444: ملف ‎.mov‎ شفاف للتراكب. حجم كبير جدًا وقد لا يشغّله المعرض."
   }
 }

@@ -203,18 +203,25 @@ fun ExportSheet(vm: EditorViewModel, onExport: () -> Unit) {
             // retries with a safer codec if the chosen one fails.
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(tr("Codec"), style = Type.Body.copy(fontSize = 16.sp, color = Palette.DockText), modifier = Modifier.weight(1f))
-                listOf("h264" to "H.264", "hevc" to "HEVC", "av1" to "AV1").forEach { (codec, label) ->
+                listOf("h264" to "H.264", "hevc" to "HEVC", "av1" to "AV1", "prores-4444" to "ProRes").forEach { (codec, label) ->
                     val active = vm.exportCodec == codec
                     Box(
                         Modifier.height(36.dp).clip(RoundedCornerShape(8.dp))
                             .background(if (active) Palette.Accent else Palette.Chip)
-                            .clickable { vm.exportCodec = codec }.padding(horizontal = 14.dp),
+                            .clickable { vm.exportCodec = codec; if (codec == "prores-4444") { vm.exportHdr = false; vm.exportFullRange = false; vm.exportCompression = null } }.padding(horizontal = 10.dp),
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(label, style = Type.Small.copy(fontSize = 13.sp, color = if (active) Palette.OnAccent else Palette.DockText), maxLines = 1)
                     }
                     Spacer(Modifier.width(8.dp))
                 }
+            }
+            if (vm.exportCodec == "prores-4444") {
+                Text(
+                    tr("ProRes 4444: transparent .mov for overlays. Very large file; the gallery may not play it."),
+                    style = Type.Small.copy(fontSize = 13.sp, color = Color(0xFFFFB74D)),
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp),
+                )
             }
             // Concat engine switches the sheet never offered: HDR (ten-bit,
             // for HDR footage) and full colour range (screen recordings)
@@ -331,7 +338,13 @@ fun ExportSheet(vm: EditorViewModel, onExport: () -> Unit) {
             }
             Divider()
             val kbps = exportKbps(vm, dims[0].toInt(), dims[1].toInt())
-            val mb = (kbps + 128) / 8.0 / 1000.0 * (t.durationUs / 1e6)
+            // ProRes 4444 is ~330 Mbps at 1080p30, scaling with pixels and fps
+            val mb = if (vm.exportCodec == "prores-4444") {
+                val px = dims[0].toDouble() * dims[1].toDouble()
+                330.0 * (px / (1920.0 * 1080.0)) * (vm.exportFps / 30.0) / 8.0 * (t.durationUs / 1e6)
+            } else {
+                (kbps + 128) / 8.0 / 1000.0 * (t.durationUs / 1e6)
+            }
             Text(
                 trf("Estimated file size: %s MB", if (mb < 10) "%.1f".format(mb) else "${mb.roundToInt()}"),
                 style = Type.Small.copy(fontSize = 13.sp),
@@ -346,7 +359,7 @@ fun ExportSheet(vm: EditorViewModel, onExport: () -> Unit) {
                     stat.availableBytes / 1024.0 / 1024.0
                 }.getOrDefault(Double.MAX_VALUE)
             }
-            if (freeMb < mb * 1.5 + 100) {
+            if (freeMb < mb * (if (vm.exportCodec == "prores-4444") 2.5 else 1.5) + 100) {
                 Text(
                     tr("Not enough free space for this export"),
                     style = Type.Small.copy(fontSize = 13.sp, color = Color(0xFFFF8A65)),
