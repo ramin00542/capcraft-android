@@ -1,5 +1,7 @@
 package io.github.artcraftandroid.capcraft.ui.editor.panels
 
+import io.github.artcraftandroid.capcraft.ui.i18n.tr
+
 import androidx.compose.material3.minimumInteractiveComponentSize
 
 import androidx.compose.foundation.background
@@ -129,7 +131,7 @@ private fun BarItem(icon: androidx.compose.ui.graphics.vector.ImageVector, label
     Column(Modifier.clickable(enabled = enabled, onClick = onClick).padding(horizontal = 18.dp, vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Glyph(icon, tint, size = 22.dp)
         Spacer(Modifier.height(4.dp))
-        Text(label, style = Type.DockLabel.copy(color = tint))
+        Text(tr(label), style = Type.DockLabel.copy(color = tint))
     }
 }
 

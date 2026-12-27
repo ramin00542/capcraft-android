@@ -227,6 +227,7 @@ fun PanelFrame(
 private fun SpeedRuler(position: Float, onChange: (Float) -> Unit, onDone: () -> Unit, label: String, modifier: Modifier = Modifier) {
     var held by remember { mutableStateOf(false) }
     val marks = remember { listOf(0.1f, 1f, 2f, 5f, 10f, 16f).map(::speedToPos) }
+    androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) {
     androidx.compose.foundation.layout.BoxWithConstraints(modifier.fillMaxWidth().height(44.dp)) {
         val thumb = 20.dp
         val travel = maxWidth - thumb
@@ -281,6 +282,7 @@ private fun SpeedRuler(position: Float, onChange: (Float) -> Unit, onDone: () ->
         }
     }
 }
+}
 
 /** A labelled slider: a thin white track, a round thumb, and the value riding above the thumb. */
 @Composable
@@ -297,7 +299,7 @@ fun ValueSlider(
 ) {
     Row(modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
         title?.let {
-            Text(it, style = Type.Small, modifier = Modifier.width(72.dp))
+            Text(tr(it), style = Type.Small, modifier = Modifier.width(72.dp))
         }
         CapSlider(value, range, label, onChange, onDone, Modifier.weight(1f), track, filled)
     }
@@ -470,7 +472,7 @@ fun GridTile(
         ) { content() }
         Spacer(Modifier.height(6.dp))
         Text(
-            label,
+            tr(label),
             style = Type.Small.copy(fontSize = 12.sp, color = if (selected) Palette.Text else Palette.TextSecondary),
             maxLines = 1,
             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
@@ -510,7 +512,7 @@ fun ChoiceTile(
             }
         }
         Spacer(Modifier.height(4.dp))
-        Text(label, style = Type.Tiny.copy(color = if (selected) Palette.Text else Palette.TextSecondary), maxLines = 1)
+        Text(tr(label), style = Type.Tiny.copy(color = if (selected) Palette.Text else Palette.TextSecondary), maxLines = 1)
     }
 }
 
@@ -589,6 +591,7 @@ private fun SpeedPanel(vm: EditorViewModel, curve: Boolean) {
                 label = "%.1fx".format(speed),
                 modifier = Modifier.padding(horizontal = 20.dp),
             )
+            androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) {
             androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 20.dp).height(18.dp)) {
                 val travel = maxWidth - 20.dp
                 for ((mark, text) in listOf(0.1f to "0.1x", 1f to "1x", 2f to "2x", 5f to "5x", 10f to "10x", 16f to "16x")) {
@@ -599,6 +602,7 @@ private fun SpeedPanel(vm: EditorViewModel, curve: Boolean) {
                         modifier = Modifier.padding(start = (travel * speedToPos(mark) + 10.dp - 16.dp).coerceAtLeast(0.dp)).width(32.dp),
                     )
                 }
+            }
             }
         } else {
             val current: List<Pair<Double, Double>>? = remember(clip.json) {
@@ -872,9 +876,9 @@ fun SwitchRow(label: String, about: String, on: Boolean, onToggle: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(label, style = Type.Body.copy(fontSize = 15.sp, color = Palette.DockText))
+            Text(tr(label), style = Type.Body.copy(fontSize = 15.sp, color = Palette.DockText))
             Spacer(Modifier.height(2.dp))
-            Text(about, style = Type.Small.copy(fontSize = 13.sp))
+            Text(tr(about), style = Type.Small.copy(fontSize = 13.sp))
         }
         Spacer(Modifier.width(12.dp))
         androidx.compose.material3.Switch(
@@ -1291,14 +1295,14 @@ internal fun SearchField(value: String, onChange: (String) -> Unit, hint: String
     val focus = remember { androidx.compose.ui.focus.FocusRequester() }
     if (autoFocus) LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
     Row(
-        Modifier.padding(start = 12.dp, end = 4.dp).fillMaxWidth().height(36.dp).clip(RoundedCornerShape(8.dp))
+        Modifier.padding(start = 12.dp, end = 4.dp).fillMaxWidth().height(44.dp).clip(RoundedCornerShape(8.dp))
             .background(Color(0xFF3A3A3A)).padding(horizontal = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Glyph(LucideIcons.Search, Palette.TextSecondary, size = 16.dp)
         Spacer(Modifier.width(8.dp))
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-            if (value.isEmpty()) Text(hint, style = Type.Body.copy(color = Palette.TextSecondary), maxLines = 1)
+            if (value.isEmpty()) Text(tr(hint), style = Type.Body.copy(color = Palette.TextSecondary), maxLines = 1)
             androidx.compose.foundation.text.BasicTextField(
                 value = value,
                 onValueChange = onChange,

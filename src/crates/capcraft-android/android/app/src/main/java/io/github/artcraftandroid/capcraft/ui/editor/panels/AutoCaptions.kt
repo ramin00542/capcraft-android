@@ -495,8 +495,8 @@ private fun SheetRow(icon: androidx.compose.ui.graphics.vector.ImageVector, labe
     ) {
         Glyph(icon, Palette.Text, size = 20.dp)
         Spacer(Modifier.width(12.dp))
-        Text(label, style = Type.Body.copy(fontSize = 16.sp, color = Palette.Text), modifier = Modifier.weight(1f))
-        Text(value, style = Type.Body.copy(color = Palette.TextSecondary))
+        Text(tr(label), style = Type.Body.copy(fontSize = 16.sp, color = Palette.Text), modifier = Modifier.weight(1f))
+        Text(tr(value), style = Type.Body.copy(color = Palette.TextSecondary))
         if (chevron) {
             Spacer(Modifier.width(4.dp))
             Glyph(if (open) LucideIcons.ChevronDown else LucideIcons.ChevronRight, Palette.TextSecondary, size = 18.dp)

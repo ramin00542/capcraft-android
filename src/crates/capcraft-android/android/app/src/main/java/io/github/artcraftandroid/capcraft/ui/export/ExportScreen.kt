@@ -120,8 +120,8 @@ fun ExportScreen(vm: EditorViewModel, onClose: () -> Unit, onHome: () -> Unit) {
         ) {
             runCatching { notify.launch(android.Manifest.permission.POST_NOTIFICATIONS) }
         }
-        val s = vm.session ?: return@LaunchedEffect
-        val t = vm.timeline ?: return@LaunchedEffect
+        val s = vm.session ?: run { stage = Stage.Failed(AppLanguage.translate("Something went wrong.")); return@LaunchedEffect }
+        val t = vm.timeline ?: run { stage = Stage.Failed(AppLanguage.translate("Something went wrong.")); return@LaunchedEffect }
         if (vm.exportPhoto) {
             // a photo: the frame under the playhead at the chosen size, saved straight to Pictures
             val size = exportSize(t.width, t.height, exportResolutionOf(vm).toUInt())
@@ -166,7 +166,7 @@ fun ExportScreen(vm: EditorViewModel, onClose: () -> Unit, onHome: () -> Unit) {
                         stage = Stage.Done(uri)
                     } else {
                         ExportService.finish(appContext, AppLanguage.translate("Export failed"))
-                        stage = Stage.Failed("The exported file could not be saved to device storage.")
+                        stage = Stage.Failed(AppLanguage.translate("The exported file could not be saved to device storage."))
                     }
                 }
             }
@@ -308,7 +308,7 @@ fun ExportScreen(vm: EditorViewModel, onClose: () -> Unit, onHome: () -> Unit) {
                             stage = Stage.Running(0f)
                             attempt++
                         }.padding(horizontal = 24.dp, vertical = 10.dp),
-                    ) { Text(tr("Try again"), style = Type.BodyStrong.copy(color = Color.White)) }
+                    ) { Text(tr("Try again"), style = Type.BodyStrong.copy(color = Palette.OnAccent)) }
                 }
             }
         }
