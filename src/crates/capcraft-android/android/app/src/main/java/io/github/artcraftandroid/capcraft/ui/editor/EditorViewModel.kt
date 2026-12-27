@@ -1145,6 +1145,19 @@ class EditorViewModel(app: Application, val path: String) : AndroidViewModel(app
         }
     }
 
+    /** Cuts [clip] at every beat mark inside it, as one undo step. */
+    fun cutOnBeats(clip: ClipView) {
+        val times = beatTimes(clip).filter {
+            it > clip.startUs + 30_000 && it < clip.startUs + clip.durationUs - 30_000
+        }
+        if (times.isEmpty()) {
+            message = "No beats inside the clip"
+            return
+        }
+        edit(select = { clip.id }) { splitAtMany(clip.id, times) }
+        message = "Cut on beats - Undo brings it back"
+    }
+
     /** Trims or extends [clip]'s start ([head]) or end to the playhead, as one undo step. */
     fun trimToPlayhead(clip: ClipView, head: Boolean) {
         val delta = if (head) playhead - clip.startUs else playhead - (clip.startUs + clip.durationUs)

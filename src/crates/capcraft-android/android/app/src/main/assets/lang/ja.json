@@ -460,6 +460,9 @@
     "Trim start to playhead": "開始を再生ヘッドまでトリム",
     "Trim end to playhead": "終了を再生ヘッドまでトリム",
     "The playhead is already at that edge": "再生ヘッドはすでにその端にあります",
-    "Move the playhead inside the clip to trim it": "トリムするには再生ヘッドをクリップ内に移動してください"
+    "Move the playhead inside the clip to trim it": "トリムするには再生ヘッドをクリップ内に移動してください",
+    "Cut on beats": "ビートでカット",
+    "No beats inside the clip": "クリップ内にビートがありません",
+    "Cut on beats - Undo brings it back": "ビートでカットしました。取り消しで戻ります"
   }
 }
