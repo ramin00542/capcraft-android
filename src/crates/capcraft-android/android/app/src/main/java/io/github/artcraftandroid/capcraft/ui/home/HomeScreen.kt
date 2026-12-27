@@ -87,6 +87,7 @@ import io.github.artcraftandroid.capcraft.ui.LucideIcons
 import io.github.artcraftandroid.capcraft.ui.MaterialIcons
 import io.github.artcraftandroid.capcraft.ui.Palette
 import io.github.artcraftandroid.capcraft.ui.Type
+import io.github.artcraftandroid.capcraft.ui.UiFont
 import io.github.artcraftandroid.capcraft.ui.i18n.AppLanguage
 import io.github.artcraftandroid.capcraft.ui.i18n.LanguagePack
 import io.github.artcraftandroid.capcraft.ui.i18n.LocalLanguagePack
@@ -172,7 +173,7 @@ private val Home: HomeColors
 @Composable
 @ReadOnlyComposable
 private fun ink(size: Float, weight: FontWeight = FontWeight.Normal, color: Color = Home.Ink) =
-    TextStyle(color = color, fontSize = size.sp, fontWeight = weight)
+    TextStyle(color = color, fontSize = size.sp, fontWeight = weight, fontFamily = UiFont.family)
 
 /** A new project's title: the date and a count for the day, as phone editors name new drafts ("1016-02"). */
 private fun newProjectName(existing: List<ProjectSummary>): String {

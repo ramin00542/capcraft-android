@@ -350,6 +350,7 @@ androidComponents {
                 File(crateDir, "NOTICE.md"),
                 File(crateDir, "assets/icons/LICENSE-lucide.txt"),
                 File(crateDir, "assets/icons-material/LICENSE-material-symbols.txt"),
+                File(crateDir, "assets/fonts/LICENSE-Vazirmatn.txt"),
             )
             targets.set(
                 mapOf(
@@ -358,6 +359,7 @@ androidComponents {
                     "NOTICE.md" to "licences/NOTICE.md",
                     "LICENSE-lucide.txt" to "licences/LICENSE-lucide.txt",
                     "LICENSE-material-symbols.txt" to "licences/LICENSE-material-symbols.txt",
+                    "LICENSE-Vazirmatn.txt" to "licences/LICENSE-Vazirmatn.txt",
                 ),
             )
         }
