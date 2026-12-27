@@ -117,7 +117,7 @@ fun PreviewOverlay(vm: EditorViewModel, modifier: Modifier) {
         if (!force && now - lastPushAt < 33L) return
         lastPushAt = now
         // frames made while dragging use the light scrub copy, exact frame at rest
-        vm.scrubbedAt = now
+        vm.markScrubbed(now)
         val clip = vm.clip(next.clipId)
         if (clip != null && clip.keysUs.isNotEmpty()) {
             val at = ((vm.playhead - clip.startUs).toDouble() / clip.durationUs.coerceAtLeast(1)).coerceIn(0.0, 1.0)

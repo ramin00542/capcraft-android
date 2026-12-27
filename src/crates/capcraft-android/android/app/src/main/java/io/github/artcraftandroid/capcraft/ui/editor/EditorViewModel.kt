@@ -642,6 +642,11 @@ class EditorViewModel(app: Application, val path: String) : AndroidViewModel(app
     var scrubbedAt = 0L
         private set
 
+    /** Marks the preview as being dragged, so frames use the light scrub copy. */
+    fun markScrubbed(now: Long = android.os.SystemClock.uptimeMillis()) {
+        scrubbedAt = now
+    }
+
     /** Moves the playhead (scrubbing): playback stops, the player follows. */
     fun scrub(to: Long) {
         scrubbedAt = android.os.SystemClock.uptimeMillis()
