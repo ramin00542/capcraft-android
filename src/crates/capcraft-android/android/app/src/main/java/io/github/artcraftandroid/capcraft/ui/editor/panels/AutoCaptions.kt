@@ -51,6 +51,7 @@ import io.github.artcraftandroid.capcraft.ui.LucideIcons
 import io.github.artcraftandroid.capcraft.ui.Palette
 import io.github.artcraftandroid.capcraft.ui.Type
 import io.github.artcraftandroid.capcraft.ui.editor.EditorViewModel
+import io.github.artcraftandroid.capcraft.ui.i18n.tr
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -109,6 +110,31 @@ private fun dressCaptions(vm: EditorViewModel, look: CaptionLook): Boolean {
 }
 
 /**
+ * Every caption moved to where one of them sits, in one step; true when there were any to move.
+ * The chosen caption is the one whose place is copied - the selected caption when there is one,
+ * else the first - so dragging one caption into place and tapping once lines the rest up with it
+ * (upstream issue #42). Only the place is copied: each caption keeps its own words, look and size.
+ */
+private fun alignCaptionPositions(vm: EditorViewModel): Boolean {
+    val ids = captionIds(vm)
+    if (ids.size < 2) return false
+    val sourceId = vm.selected?.takeIf { it in ids } ?: ids.first()
+    val source = vm.clipJson(sourceId) ?: return false
+    val x = source.optDouble("offsetX", 0.0)
+    val y = source.optDouble("offsetY", 0.0)
+    val batch = JSONArray()
+    ids.forEach { id ->
+        if (id == sourceId) return@forEach
+        batch.put(
+            JSONObject().put("op", "setClipTransform").put("clipId", id)
+                .put("offsetX", x).put("offsetY", y),
+        )
+    }
+    if (batch.length() > 0) vm.edit { applyBatch(batch.toString()) }
+    return batch.length() > 0
+}
+
+/**
  * Caption templates: our looks for captions, four across, one tap putting a look on every caption
  * at once, as the reference's Captions group offers its own.
  */
@@ -116,7 +142,7 @@ private fun dressCaptions(vm: EditorViewModel, look: CaptionLook): Boolean {
 fun CaptionTemplatesPanel(vm: EditorViewModel) {
     var chosen by remember { mutableIntStateOf(-1) }
     val any = remember(vm.timeline?.revision) { captionIds(vm).isNotEmpty() }
-    PanelFrame("Caption templates", vm, height = 260.dp) {
+    PanelFrame("Caption templates", vm, height = 324.dp) {
         if (!any) {
             Text(
                 "Make captions first - with Auto captions, Enter captions or a caption file - then give them all a look here.",
@@ -136,6 +162,14 @@ fun CaptionTemplatesPanel(vm: EditorViewModel) {
                         }
                     }
                 }
+            }
+            Box(
+                Modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(8.dp))
+                    .background(Palette.Card)
+                    .clickable { alignCaptionPositions(vm) },
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(tr("Same position for all captions"), style = Type.Body.copy(color = Palette.Text))
             }
         }
     }
