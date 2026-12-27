@@ -775,8 +775,14 @@ private fun opacityHere(vm: EditorViewModel, clip: ClipView): Float {
 @Composable
 private fun VolumePanel(vm: EditorViewModel) {
     val clip = vm.selectedClip ?: run { vm.panel = null; return }
-    // the slider's middle is 100%: the left half runs to silence, the right half up to 1000%
-    var at by remember(clip.id) { mutableFloatStateOf(volumeToSlider((clip.volume * 100).toFloat())) }
+    // the slider's middle is 100%: the left half runs to silence, the right half up to 1000%.
+    // It stands at the volume under the playhead, the keys' where the clip has them.
+    val volume = volumeHere(vm, clip)
+    var held by remember(clip.id) { mutableStateOf<Float?>(null) }
+    var dragging by remember(clip.id) { mutableStateOf(false) }
+    // the finger's value stays up until the engine's catches up with it
+    LaunchedEffect(volume, vm.playhead) { if (!dragging) held = null }
+    val at = held ?: volumeToSlider((volume * 100).toFloat())
     val chain = remember(clip.json) {
         vm.clipJson(clip.id)?.optJSONArray("filters")?.let { c -> (0 until c.length()).map { c.getJSONObject(it).optString("id") } }.orEmpty()
     }
@@ -813,10 +819,15 @@ private fun VolumePanel(vm: EditorViewModel) {
                 range = 0f..1000f,
                 label = { "${sliderToVolume(it).roundToInt()}" },
                 onChange = {
-                    at = if (abs(it - 500f) < 15f) 500f else it
-                    vm.patch(clip.id, JSONObject().put("volume", sliderToVolume(at) / 100.0), gesture = "volume")
+                    dragging = true
+                    val set = if (abs(it - 500f) < 15f) 500f else it
+                    held = set
+                    vm.setVolume(clip, sliderToVolume(set) / 100.0, gesture = "volume")
                 },
-                onDone = { vm.endGesture() },
+                onDone = {
+                    dragging = false
+                    vm.endGesture()
+                },
                 modifier = Modifier.weight(1f),
             )
             Spacer(Modifier.width(12.dp))
@@ -883,6 +894,56 @@ val CLEANER_IDS = CLEANERS.map { it.first }.toSet() + LOUDNESS + "concat.enhance
 private fun sliderToVolume(at: Float): Float = if (at <= 500f) at / 5f else 100f + (at - 500f) * 1.8f
 
 private fun volumeToSlider(v: Float): Float = (if (v <= 100f) v * 5f else 500f + (v - 100f) / 1.8f).coerceIn(0f, 1000f)
+
+/**
+ * The volume [clip] plays at the playhead, 1 being unity: its keys' where it has them (the first
+ * key's before it, the last's after it, eased between neighbours, as the engine's track has it),
+ * and its own otherwise.
+ */
+@Composable
+private fun volumeHere(vm: EditorViewModel, clip: ClipView): Double {
+    val keys = remember(clip.json) {
+        vm.clipJson(clip.id)?.optJSONArray("keys")?.let { k -> (0 until k.length()).map { k.getJSONObject(it) } }.orEmpty()
+            .filter { it.optString("property") == "volume" }
+            .sortedBy { it.optDouble("at") }
+    }
+    if (keys.isEmpty()) return clip.volume
+    val at = ((vm.playhead - clip.startUs).toDouble() / clip.durationUs.coerceAtLeast(1)).coerceIn(0.0, 1.0)
+    val first = keys.first()
+    if (at <= first.optDouble("at")) return first.optDouble("value").coerceAtLeast(0.0)
+    for (i in 0 until keys.size - 1) {
+        val a = keys[i]
+        val b = keys[i + 1]
+        if (at <= b.optDouble("at")) {
+            if (b.optDouble("at") <= a.optDouble("at")) return b.optDouble("value").coerceAtLeast(0.0)
+            val t = eased(easeOf(b), (at - a.optDouble("at")) / (b.optDouble("at") - a.optDouble("at")))
+            return (a.optDouble("value") + (b.optDouble("value") - a.optDouble("value")) * t).coerceAtLeast(0.0)
+        }
+    }
+    return keys.last().optDouble("value").coerceAtLeast(0.0)
+}
+
+/** The eased fraction for a linear one, [ease] being a CSS timing function's control points. */
+private fun eased(ease: DoubleArray, t: Double): Double {
+    val x1 = ease[0].coerceIn(0.0, 1.0)
+    val x2 = ease[2].coerceIn(0.0, 1.0)
+    if (abs(x1 - ease[1]) < 1e-6 && abs(x2 - ease[3]) < 1e-6) return t.coerceIn(0.0, 1.0)
+    fun axis(p1: Double, p2: Double, u: Double): Double {
+        val v = 1.0 - u
+        return 3.0 * v * v * u * p1 + 3.0 * v * u * u * p2 + u * u * u
+    }
+    // the x axis only rises, so bisection finds where it crosses t
+    var lo = 0.0
+    var hi = 1.0
+    var u = t.coerceIn(0.0, 1.0)
+    repeat(40) {
+        val x = axis(x1, x2, u)
+        if (abs(x - t) < 1e-7) return axis(ease[1], ease[3], u)
+        if (x > t) hi = u else lo = u
+        u = (lo + hi) / 2.0
+    }
+    return axis(ease[1], ease[3], u)
+}
 
 /** A tick box with its label, for an on/off choice in a panel. */
 @Composable

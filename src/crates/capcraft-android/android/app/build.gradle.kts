@@ -83,10 +83,16 @@ abstract class CargoNdkBuild : DefaultTask() {
             "--remap-path-prefix=${File(workspaceDir.get()).absolutePath}=/capcraft",
             "--remap-path-prefix=$cargoHome=/cargo",
         )
+        // The environment's RUSTFLAGS (src/scripts/mobile-env.sh: the 16 KB page link argument, and
+        // on a Mac the ggml-blas shim's search path) must ride along: cargo ignores RUSTFLAGS
+        // outright once CARGO_ENCODED_RUSTFLAGS is set, so setting the encoded form alone dropped
+        // them and the Mac build could not find ggml-blas. Cargo splits RUSTFLAGS on whitespace,
+        // so splitting it the same way and joining with the encoded separator keeps its meaning.
+        val envFlags = System.getenv("RUSTFLAGS")?.split(Regex("\\s+"))?.filter { it.isNotEmpty() }.orEmpty()
         execOperations.exec {
             workingDir(workspaceDir.get())
             environment("ANDROID_NDK_HOME", ndkDir.get())
-            environment("CARGO_ENCODED_RUSTFLAGS", remap.joinToString("\u001f"))
+            environment("CARGO_ENCODED_RUSTFLAGS", (remap + envFlags).joinToString("\u001f"))
             commandLine(
                 listOf(cargo.get(), "ndk") + targets +
                     listOf("--platform", apiLevel.get().toString(), "-o", out, "build", "--release", "-p", "capcraft-android", "--lib"),
@@ -120,6 +126,11 @@ abstract class UniffiBindgen : DefaultTask() {
         out.mkdirs()
         execOperations.exec {
             workingDir(workspaceDir.get())
+            // This builds for the machine doing the build, not the phone: the phone's flags in
+            // RUSTFLAGS (src/scripts/mobile-env.sh, its -Wl,-z,max-page-size link argument above
+            // all) must not reach the host linker, which rejects -z outright on a Mac.
+            environment.remove("RUSTFLAGS")
+            environment.remove("CARGO_ENCODED_RUSTFLAGS")
             commandLine(
                 cargo.get(), "run", "--quiet", "-p", "capcraft-android-bindgen", "--",
                 "generate", library.get().asFile.absolutePath, "--language", "kotlin", "--out-dir", out.absolutePath, "--no-format",

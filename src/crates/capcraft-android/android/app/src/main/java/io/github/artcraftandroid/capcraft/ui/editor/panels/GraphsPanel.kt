@@ -52,25 +52,49 @@ private val GRAPHS = listOf(
 /** Two keys this close (as fractions of the clip) are one moment. */
 private const val NEAR = 0.002
 
+/** The mask package, whose link in the picture chain holds the mask's keys. */
+private const val MASK = "concat.mask"
+
+/** One of a mask's keys: which link of the chain, which parameter, and the key as stored. */
+private class MaskKey(val entry: Int, val param: String, val key: JSONObject)
+
 /**
  * How the selected clip moves between two keyframes: the curve of the stretch the playhead is in
- * (or the one ending at the key it is on).
+ * (or the one ending at the key it is on). The mask's keys ride on its effect link rather than
+ * the clip, and the curve shapes them too, so the mask moves as the clip does.
  */
 @Composable
 fun GraphsPanel(vm: EditorViewModel) {
     val clip = vm.selectedClip ?: run { vm.panel = null; return }
     val keys: JSONArray = remember(clip.json) { vm.clipJson(clip.id)?.optJSONArray("keys") ?: JSONArray() }
+    val maskKeys: List<MaskKey> = remember(clip.json) {
+        val chain = vm.clipJson(clip.id)?.optJSONArray("videoEffects") ?: JSONArray()
+        buildList {
+            for (entry in 0 until chain.length()) {
+                val link = chain.getJSONObject(entry)
+                if (link.optString("id") != MASK) continue
+                val runs = link.optJSONObject("keys") ?: continue
+                for (param in runs.keys()) {
+                    val run = runs.optJSONArray(param) ?: continue
+                    for (i in 0 until run.length()) add(MaskKey(entry, param, run.getJSONObject(i)))
+                }
+            }
+        }
+    }
     val at = ((vm.playhead - clip.startUs).toDouble() / clip.durationUs.coerceAtLeast(1)).coerceIn(0.0, 1.0)
-    val times = (0 until keys.length()).map { keys.getJSONObject(it).optDouble("at") }.sorted()
+    val times = ((0 until keys.length()).map { keys.getJSONObject(it).optDouble("at") } +
+        maskKeys.map { it.key.optDouble("at") }).sorted()
         .fold(mutableListOf<Double>()) { acc, t -> if (acc.isEmpty() || t - acc.last() > NEAR) acc.add(t); acc }
     // the key the stretch ends on: the first after the playhead, or the one under it
     val target = times.drop(1).firstOrNull { it > at + NEAR } ?: times.drop(1).lastOrNull { abs(it - at) <= NEAR }
     val current: DoubleArray? = target?.let { t ->
         (0 until keys.length()).map { keys.getJSONObject(it) }.firstOrNull { abs(it.optDouble("at") - t) <= NEAR }?.let(::easeOf)
+            ?: maskKeys.firstOrNull { abs(it.key.optDouble("at") - t) <= NEAR }?.let { easeOf(it.key) }
     }
 
     fun apply(g: Graph) {
         val t = target ?: return
+        val ease = JSONArray().apply { g.points.forEach { put(it) } }
         val batch = JSONArray()
         for (i in 0 until keys.length()) {
             val k = keys.getJSONObject(i)
@@ -78,7 +102,16 @@ fun GraphsPanel(vm: EditorViewModel) {
             batch.put(
                 JSONObject().put("op", "setClipKey").put("clipId", clip.id).put("property", k.optString("property"))
                     .put("at", k.optDouble("at")).put("value", k.optDouble("value"))
-                    .put("ease", JSONArray().apply { g.points.forEach { put(it) } }),
+                    .put("ease", ease),
+            )
+        }
+        for (held in maskKeys) {
+            val k = held.key
+            if (abs(k.optDouble("at") - t) > NEAR) continue
+            batch.put(
+                JSONObject().put("op", "setEffectKey").put("clipId", clip.id).put("entry", held.entry)
+                    .put("key", held.param).put("at", k.optDouble("at")).put("value", k.optDouble("value"))
+                    .put("ease", ease),
             )
         }
         if (batch.length() > 0) vm.edit { applyBatch(batch.toString()) }
@@ -171,7 +204,7 @@ private fun CurveEditor(start: DoubleArray, onSet: (DoubleArray) -> Unit) {
 }
 
 /** A key's curve as stored: four numbers, or one of the older names. */
-private fun easeOf(key: JSONObject): DoubleArray {
+internal fun easeOf(key: JSONObject): DoubleArray {
     key.optJSONArray("ease")?.let { a -> if (a.length() == 4) return DoubleArray(4) { a.optDouble(it) } }
     return when (key.optString("ease")) {
         "in" -> GRAPHS[1].points
