@@ -1112,7 +1112,7 @@ class EditorViewModel(app: Application, val path: String) : AndroidViewModel(app
                         ?: error("Could not read the file.")
                     // caption files are small; anything big is not one
                     if (bytes.size > 4 shl 20) error("That file is too big to be captions.")
-                    s.importCaptions(String(bytes, Charsets.UTF_8))
+                    s.importCaptions(decodeCaptions(bytes))
                 }
             }
             result.onSuccess { v ->
@@ -1205,4 +1205,25 @@ class EditorViewModel(app: Application, val path: String) : AndroidViewModel(app
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T = EditorViewModel(app, path) as T
     }
+}
+
+/**
+ * Caption file bytes as text. Modern files are UTF-8 (or UTF-16 with a
+ * BOM); older Persian/Arabic .srt files are commonly Windows-1256, which
+ * read as UTF-8 turns into replacement characters. Strict UTF-8 first,
+ * then the legacy encoding.
+ */
+private fun decodeCaptions(bytes: ByteArray): String {
+    if (bytes.size >= 2 && bytes[0] == 0xFF.toByte() && bytes[1] == 0xFE.toByte()) {
+        return String(bytes, Charsets.UTF_16LE).removePrefix("\uFEFF")
+    }
+    if (bytes.size >= 2 && bytes[0] == 0xFE.toByte() && bytes[1] == 0xFF.toByte()) {
+        return String(bytes, Charsets.UTF_16BE).removePrefix("\uFEFF")
+    }
+    return runCatching {
+        Charsets.UTF_8.newDecoder()
+            .onMalformedInput(java.nio.charset.CodingErrorAction.REPORT)
+            .onUnmappableCharacter(java.nio.charset.CodingErrorAction.REPORT)
+            .decode(java.nio.ByteBuffer.wrap(bytes)).toString()
+    }.getOrElse { String(bytes, java.nio.charset.Charset.forName("windows-1256")) }
 }

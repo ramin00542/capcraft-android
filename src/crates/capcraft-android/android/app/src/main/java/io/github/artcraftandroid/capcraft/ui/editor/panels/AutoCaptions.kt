@@ -53,6 +53,7 @@ import io.github.artcraftandroid.capcraft.ui.LucideIcons
 import io.github.artcraftandroid.capcraft.ui.Palette
 import io.github.artcraftandroid.capcraft.ui.Type
 import io.github.artcraftandroid.capcraft.ui.editor.EditorViewModel
+import io.github.artcraftandroid.capcraft.ui.i18n.AppLanguage
 import io.github.artcraftandroid.capcraft.ui.i18n.tr
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -218,7 +219,17 @@ fun AutoCaptionsSheet(vm: EditorViewModel, lyrics: Boolean = false) {
     val scope = rememberCoroutineScope()
     var models by remember { mutableStateOf<List<SpeechModel>>(emptyList()) }
     var model by remember { mutableIntStateOf(0) }
-    var language by remember { mutableIntStateOf(0) }
+    var modelChosen by remember { mutableStateOf(false) }
+    // The spoken language starts as the app's language when the sheet
+    // offers it: a Persian interface captioning Persian speech should not
+    // need the language picked by hand every time (auto-detect often
+    // takes quiet Persian for another language).
+    var language by remember {
+        mutableIntStateOf(
+            SPOKEN_LANGUAGES.indexOfFirst { it.code == AppLanguage.resolveActive().code }
+                .coerceAtLeast(0),
+        )
+    }
     var choosing by remember { mutableStateOf(false) }
     var choosingLanguage by remember { mutableStateOf(false) }
     var look by remember { mutableIntStateOf(0) }
@@ -315,7 +326,13 @@ fun AutoCaptionsSheet(vm: EditorViewModel, lyrics: Boolean = false) {
             if (at >= 0) model = at
         }
     }
+    // Base is the default model: Tiny is fastest but hears Persian (and
+    // most non-English speech) poorly, and base.en cannot hear it at all.
     LaunchedEffect(models) {
+        if (!modelChosen && models.isNotEmpty() && SPOKEN_LANGUAGES[language].code != "bn") {
+            val at = models.indexOfFirst { it.id == "base" }
+            if (at >= 0) model = at
+        }
         if (then && models.getOrNull(model)?.downloaded == true) {
             then = false
             generate()
@@ -391,7 +408,7 @@ fun AutoCaptionsSheet(vm: EditorViewModel, lyrics: Boolean = false) {
                         val usable = !bangla || option.id == "small"
                         Row(
                             Modifier.fillMaxWidth().height(44.dp)
-                                .clickable(enabled = usable) { model = i; choosing = false }
+                                .clickable(enabled = usable) { model = i; modelChosen = true; choosing = false }
                                 .padding(start = 48.dp, end = 14.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
