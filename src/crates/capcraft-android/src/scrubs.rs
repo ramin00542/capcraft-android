@@ -50,7 +50,13 @@ pub(crate) fn see_to(session: &Session, seen: &mut HashSet<String>) {
     let project = Path::new(session.path());
     for (id, video) in videos(session) {
         if seen.insert(id) {
-            concat_host::scrub::ensure(
+            // The playback proxy first: both copies share one background
+            // lane, and smooth playback matters before smooth dragging -
+            // a clip used to stutter through its first play while its
+            // scrub copy was written ahead of its proxy. Without this
+            // the proxy machinery existed but was never switched on for
+            // Android, so playback always decoded the original file.
+            concat_host::proxy::ensure(
                 project,
                 &video.path,
                 video.width,
@@ -58,10 +64,7 @@ pub(crate) fn see_to(session: &Session, seen: &mut HashSet<String>) {
                 video.range,
                 video.hdr,
             );
-            // and its playback proxy: without this the proxy machinery
-            // existed but was never switched on for Android, so playback
-            // always decoded the original file
-            concat_host::proxy::ensure(
+            concat_host::scrub::ensure(
                 project,
                 &video.path,
                 video.width,

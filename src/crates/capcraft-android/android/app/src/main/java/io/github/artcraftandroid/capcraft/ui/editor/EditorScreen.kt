@@ -310,13 +310,29 @@ fun Preview(vm: EditorViewModel, modifier: Modifier) {
         val aspect = t.width.toFloat() / t.height.toFloat().coerceAtLeast(1f)
         val (shownW, shownH) = if (boxW / boxH > aspect) (boxH * aspect) to boxH else boxW to (boxW / aspect)
         // the frame the engine draws: the shown size, capped on its short side by the
-        // preview-quality setting (Auto: 540 on mid-range phones, 720 on stronger ones),
-        // so high-resolution clips preview smoothly (export is unaffected)
-        val qualityCap = io.github.artcraftandroid.capcraft.ui.PreviewQuality.capPx(androidx.compose.ui.platform.LocalContext.current)
-        val cap = min(1f, qualityCap / min(shownW, shownH).coerceAtLeast(1f))
+        // preview-quality setting (Auto: 360 under 8 GB of RAM, 720 on stronger phones),
+        // so high-resolution clips preview smoothly (export is unaffected). On Auto the
+        // cap also steps down a rung whenever playback runs late, and stays there for
+        // this editor session: a heavy timeline settles at a size the phone can hold
+        // instead of stuttering at the size it cannot. A manual quality never steps.
+        val context = androidx.compose.ui.platform.LocalContext.current
+        val qualityCap = io.github.artcraftandroid.capcraft.ui.PreviewQuality.capPx(context)
+        val ladder = remember(qualityCap) {
+            listOf(qualityCap, 540f, 360f, 270f).filter { it <= qualityCap }.distinct()
+        }
+        val stepDown = remember(qualityCap) { mutableStateOf(0) }
+        val effectiveCap = ladder[stepDown.value.coerceIn(0, ladder.lastIndex)]
+        val cap = min(1f, effectiveCap / min(shownW, shownH).coerceAtLeast(1f))
         val frameW = ((shownW * cap).roundToInt() / 2 * 2).coerceAtLeast(2)
         val frameH = ((shownH * cap).roundToInt() / 2 * 2).coerceAtLeast(2)
-        val image = rememberFrames(vm, frameW, frameH)
+        val image = rememberFrames(vm, frameW, frameH) {
+            if (io.github.artcraftandroid.capcraft.ui.PreviewQuality.isAuto(context) &&
+                stepDown.value < ladder.lastIndex
+            ) {
+                stepDown.value += 1
+                android.util.Log.d("CapCraft", "preview stepping down to ${ladder[stepDown.value].toInt()}p")
+            }
+        }
         Box(
             Modifier
                 .size(with(density) { shownW.toDp() }, with(density) { shownH.toDp() })
@@ -392,8 +408,8 @@ private class ScrubMeter {
 /** How far ahead of the playhead a frame made may be and still be waited for. */
 private const val AHEAD_MOST = 6L
 
-/** How many frames are made ahead while playing. */
-private const val MADE_AHEAD = 3
+/** How many frames are made ahead while playing: few, so a stall leaves little stale backlog to drain. */
+private const val MADE_AHEAD = 2
 
 /**
  * [count] bitmaps the engine draws into in turn: the one on screen, the ones made ahead of it while playing, the one
@@ -410,7 +426,8 @@ private class FrameBuffers(count: Int) {
 }
 
 @Composable
-private fun rememberFrames(vm: EditorViewModel, width: Int, height: Int): ImageBitmap? {
+private fun rememberFrames(vm: EditorViewModel, width: Int, height: Int, onSlow: () -> Unit = {}): ImageBitmap? {
+    val slow = androidx.compose.runtime.rememberUpdatedState(onSlow)
     var image by remember { mutableStateOf<ImageBitmap?>(null) }
     val buffers = remember { FrameBuffers(3) }
     // a play's frames have bitmaps of their own: its last may still be being made when the picture at rest is
@@ -473,7 +490,13 @@ private fun rememberFrames(vm: EditorViewModel, width: Int, height: Int): ImageB
                     frames++
                     val now = System.nanoTime()
                     if (now - since >= 2_000_000_000L) {
-                        android.util.Log.d("CapCraft", "preview %.1f fps at %dx%d, %d frames skipped".format(frames * 1e9 / (now - since), width, height, skipped))
+                        val fps = frames * 1e9 / (now - since)
+                        android.util.Log.d("CapCraft", "preview %.1f fps at %dx%d, %d frames skipped".format(fps, width, height, skipped))
+                        // well under the timeline's own rate for a whole window: the frame is
+                        // too big for this phone right now (a proxy still being written, heavy
+                        // effects), so Auto steps the preview down a rung
+                        val target = num.toDouble() / den.toDouble()
+                        if (fps < target * 0.85) slow.value()
                         frames = 0
                         skipped = 0
                         since = now
@@ -484,8 +507,13 @@ private fun rememberFrames(vm: EditorViewModel, width: Int, height: Int): ImageB
         } else {
             suspend fun show(at: Long, motion: Motion) {
                 val started = System.nanoTime()
+                // under a finger the frame is made at half size - a quarter of the pixels to
+                // composite, so a dragged sticker or photo tracks the finger - and the exact
+                // frame at rest is made full size; the picture is scaled to fit either way
+                val dragW = if (motion == Motion.SCRUBBING) (width / 2).coerceAtLeast(2) else width
+                val dragH = if (motion == Motion.SCRUBBING) (height / 2).coerceAtLeast(2) else height
                 val pic = withContext(Threads.preview) {
-                    runCatching { s.frame(at, width.toUInt(), height.toUInt(), motion) }.getOrNull()
+                    runCatching { s.frame(at, dragW.toUInt(), dragH.toUInt(), motion) }.getOrNull()
                 } ?: return
                 if (motion == Motion.SCRUBBING) meter.add(started)
                 val b = pic.intoBitmap(buffers.take()) ?: return

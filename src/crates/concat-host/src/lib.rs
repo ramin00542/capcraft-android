@@ -62,6 +62,21 @@ pub use session::{EditorView, Session, SettingsView};
 pub use stabilize::{StabilizeRequest, Stabilizers};
 pub use titles::{TitleClip, Titles};
 
+/// Gives playback room while a background copy (a proxy, a scrub copy) is
+/// being written: when the playhead is moving, the writer sleeps briefly
+/// each frame, so writing the copy slows by roughly half instead of
+/// competing with the picture for the phone's cores - the first seconds
+/// of a clip used to stutter until its proxy landed. Paused, the writer
+/// runs at full speed, so the copy is ready before it is needed.
+pub(crate) fn yield_to_playback() {
+    if scheduler()
+        .cursor()
+        .is_some_and(|cursor| cursor.rate != 0.0)
+    {
+        std::thread::sleep(std::time::Duration::from_millis(12));
+    }
+}
+
 /// The one scheduler every decode for the screen goes through: the
 /// monitor's frames and the frames ahead of the playhead first, then
 /// filmstrips, the bin's artwork and proxies in turn, on a few threads

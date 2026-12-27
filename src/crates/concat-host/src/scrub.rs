@@ -217,6 +217,7 @@ pub fn write(
         let half = slot / Rational::from_int(2);
         let mut decoded: i64 = 0;
         while let Some(frame) = decoder.next_frame().map_err(|error| error.to_string())? {
+            crate::yield_to_playback();
             let at = decoder
                 .position()
                 .unwrap_or_else(|| rate.time_of_frame(decoded));

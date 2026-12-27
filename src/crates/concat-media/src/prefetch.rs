@@ -434,6 +434,12 @@ fn work(lane: &Lane) {
             }
         };
         let finished = Finished { lane, priority };
+        // A proxy-lane job is minutes of encoding nobody is waiting on:
+        // run it at background priority so playback, the window and the
+        // mix always win the cores, and put the priority back after -
+        // this worker's next job may be a playback frame. Threads the
+        // job spawns (the codec's) inherit it.
+        let _background = (priority == Priority::Proxy).then(BackgroundPriority::lower);
         // A job that panics must not take the counters with it: `running`
         // would never come down, `drain` would wait forever and the reserve
         // would stay spent for the life of the process. The guard counts
@@ -467,6 +473,39 @@ impl Drop for Finished<'_> {
         // back, and is what a drain waits for.
         self.lane.ready.notify_all();
         self.lane.done.notify_all();
+    }
+}
+
+/// The calling thread at background scheduling priority until dropped.
+/// Unix only (Android included); elsewhere a no-op.
+struct BackgroundPriority {
+    #[cfg(unix)]
+    was: libc::c_int,
+}
+
+impl BackgroundPriority {
+    fn lower() -> Self {
+        #[cfg(unix)]
+        {
+            // SAFETY: plain libc calls on the calling thread; a failure
+            // only means the job runs at the priority it already had.
+            let was = unsafe { libc::getpriority(libc::PRIO_PROCESS, 0) };
+            let was = if was < 0 { 0 } else { was };
+            let _ = unsafe { libc::setpriority(libc::PRIO_PROCESS, 0, 10) };
+            Self { was }
+        }
+        #[cfg(not(unix))]
+        {
+            Self {}
+        }
+    }
+}
+
+impl Drop for BackgroundPriority {
+    fn drop(&mut self) {
+        #[cfg(unix)]
+        // SAFETY: as in `lower`.
+        let _ = unsafe { libc::setpriority(libc::PRIO_PROCESS, 0, self.was) };
     }
 }
 

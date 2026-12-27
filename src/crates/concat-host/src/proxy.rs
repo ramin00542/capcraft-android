@@ -158,6 +158,14 @@ fn writing() -> &'static Mutex<HashSet<PathBuf>> {
     WRITING.get_or_init(|| Mutex::new(HashSet::new()))
 }
 
+/// Whether any proxy is currently being written in the background.
+pub fn is_busy() -> bool {
+    !writing()
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+        .is_empty()
+}
+
 /// Removes the proxies under `project` that `keep` does not name: the
 /// copies of media no longer in the project, or read as a range they no
 /// longer are. Nothing else sweeps this folder, and a proxy is a
@@ -187,7 +195,9 @@ pub fn sweep(project: &Path, keep: &HashSet<PathBuf>) -> usize {
 }
 
 /// Writes the proxy of `source`, read as `range`, at `size` to `target`:
-/// H.264, a fast preset, two threads, in software, into a temporary name
+/// H.264 at the cheapest preset on one thread - a working copy nobody
+/// judges, written while the editor is in use, so it must cost as little
+/// of the phone as it can - in software, into a temporary name
 /// that is moved into place only when whole, so a copy that is there is a
 /// copy that is complete. The copy is tagged video range and converted to
 /// match, so it is read as it is and needs no correction of its own. An
@@ -227,8 +237,8 @@ pub fn write(
         } else {
             VideoCodec::H264
         },
-        preset: "veryfast".to_owned(),
-        crf: 23,
+        preset: "ultrafast".to_owned(),
+        crf: 26,
         // A proxy is a working copy: the CRF says how good, and no
         // bitrate target ever applies to it.
         rate_mode: RateMode::Vbr,
@@ -238,7 +248,7 @@ pub fn write(
         // HEVC in ten bits costs the CPU far more than H.264 does; the
         // media engine does it for nothing where there is one.
         hardware: hdr,
-        threads: 2,
+        threads: 1,
         software_only: false,
     };
     let mut encoder = if hdr {
@@ -252,6 +262,7 @@ pub fn write(
             encoder
                 .write_frame(&frame)
                 .map_err(|error| error.to_string())?;
+            crate::yield_to_playback();
         }
         encoder.finish().map_err(|error| error.to_string())
     })();

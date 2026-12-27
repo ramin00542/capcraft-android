@@ -6,13 +6,18 @@ import android.content.Context
 
 /**
  * Preview quality: the cap on the preview frame's short side. Export is
- * never affected. "Auto" picks by device memory: mid-range phones (the
- * ones that lagged at 720) get 540, stronger ones 720.
+ * never affected. "Auto" picks by device memory: phones under 8 GB get
+ * 360 - on a mid-range phone 540 still lagged in playback while 360 was
+ * smooth, and the paused frame and export keep full quality - stronger
+ * ones 720. While playing, Auto also steps down a rung if frames arrive
+ * late (see the editor's preview), so a heavy timeline finds its level.
  */
 object PreviewQuality {
     private const val PREFS = "capcraft-settings"
     private const val KEY = "preview-quality"
     val OPTIONS = listOf("auto", "720", "540", "360")
+
+    fun isAuto(context: Context): Boolean = selected(context) == "auto"
 
     fun selected(context: Context): String =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, "auto") ?: "auto"
@@ -33,7 +38,7 @@ object PreviewQuality {
         "720" -> 720f
         "540" -> 540f
         "360" -> 360f
-        else -> if (totalRamGb(context) >= 8.0) 720f else 540f
+        else -> if (totalRamGb(context) >= 8.0) 720f else 360f
     }
 
     private fun totalRamGb(context: Context): Double = runCatching {
