@@ -69,11 +69,15 @@ predominantly MIT/Apache-2.0/BSD licensed. The Skia renderer crate,
 
 ## Fonts
 
-- **Vazirmatn** (Android UI, Persian/Arabic): Copyright 2015 The Vazirmatn
-  Project Authors (https://github.com/rastikerdar/vazirmatn), SIL Open Font
-  License 1.1. The variable font from release v33.003 is bundled unmodified
-  (base64-encoded in the Android app's assets, decoded at first use).
-  See `licences/LICENSE-Vazirmatn.txt` in the app.
+- **Vazirmatn** (Android UI and Persian titles, Persian/Arabic): Copyright
+  2015 The Vazirmatn Project Authors (https://github.com/rastikerdar/vazirmatn),
+  SIL Open Font License 1.1. The variable font from release v33.003 is
+  bundled unmodified (base64-encoded in the Android app's assets, decoded at
+  first use); its Regular and Bold static instances are also embedded by
+  `concat-text` for titles (base64-encoded in
+  `src/crates/concat-text/fonts/`, decoded at first use). See
+  `licences/LICENSE-Vazirmatn.txt` in the app and
+  `fonts/LICENSE-Vazirmatn.txt` beside the title faces.
 
 The window and the title painter embed the interface's font into the binary
 (`src/crates/concat/build.rs`, `EmbedResourcesKind::EmbedFiles`, and
