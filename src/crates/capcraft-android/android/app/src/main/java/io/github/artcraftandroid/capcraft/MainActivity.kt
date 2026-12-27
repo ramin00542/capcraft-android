@@ -9,9 +9,15 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -20,6 +26,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import androidx.core.content.IntentCompat
 import io.github.artcraftandroid.capcraft.engine.userMessage
 import io.github.artcraftandroid.capcraft.ui.CapCraftTheme
@@ -72,6 +80,7 @@ class MainActivity : ComponentActivity() {
         intent ?: return emptyList()
         return when (intent.action) {
             Intent.ACTION_SEND -> listOfNotNull(IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java))
+            Intent.ACTION_VIEW, Intent.ACTION_EDIT -> listOfNotNull(intent.data)
             Intent.ACTION_SEND_MULTIPLE ->
                 IntentCompat.getParcelableArrayListExtra(intent, Intent.EXTRA_STREAM, Uri::class.java).orEmpty()
             else -> emptyList()
@@ -83,6 +92,7 @@ class MainActivity : ComponentActivity() {
 private fun App(shared: List<Uri>, consumeShared: () -> Unit) {
     var screen by remember { mutableStateOf<Screen>(Screen.Home) }
     Box(Modifier.fillMaxSize()) {
+        CrashReportDialog()
         when (val s = screen) {
             Screen.Home -> HomeScreen(
                 shared = shared,
@@ -112,4 +122,41 @@ private fun Failed(message: String) {
     Box(Modifier.fillMaxSize().background(Palette.Black), contentAlignment = Alignment.Center) {
         Text("The editor could not start: $message", style = Type.Body)
     }
+}
+
+/** The last crash, offered once: copy it, report it on GitHub, or let it go. From CapCraft Forge. */
+@Composable
+private fun CrashReportDialog() {
+    val context = LocalContext.current
+    var report by remember { mutableStateOf(CrashReport.pending(context)) }
+    val text = report ?: return
+    fun close() {
+        CrashReport.dismiss(context)
+        report = null
+    }
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = ::close,
+        title = { Text("CapCraft closed unexpectedly") },
+        text = {
+            Column {
+                Text("This is what went wrong. Copy it into a report so it can be fixed; check it first, as it may name a file you were editing.")
+                Text(
+                    text,
+                    style = Type.Small,
+                    modifier = Modifier.padding(top = 12.dp).heightIn(max = 220.dp).verticalScroll(rememberScrollState()),
+                )
+            }
+        },
+        confirmButton = {
+            TextButton({
+                val clipboard = context.getSystemService(android.content.ClipboardManager::class.java)
+                clipboard?.setPrimaryClip(android.content.ClipData.newPlainText("CapCraft crash", text))
+                runCatching {
+                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/ramin00542/capcraft-android/issues/new")))
+                }
+                close()
+            }) { Text("Copy and report") }
+        },
+        dismissButton = { TextButton(::close) { Text("Dismiss") } },
+    )
 }
