@@ -152,7 +152,7 @@ private val LightHome = HomeColors(
 )
 
 /** The same pages in the editor's blacks and greys. */
-private val DarkHome = HomeColors(
+private val DarkHome get() = HomeColors(
     dark = true,
     Background = Palette.Black,
     Ink = Palette.Text,
@@ -171,7 +171,8 @@ private val DarkHome = HomeColors(
 )
 
 private val Home: HomeColors
-    @Composable @ReadOnlyComposable get() = if (isSystemInDarkTheme()) DarkHome else LightHome
+    @Composable @ReadOnlyComposable get() =
+        if (io.github.artcraftandroid.capcraft.ui.AppTheme.dark()) DarkHome else LightHome
 
 @Composable
 @ReadOnlyComposable
@@ -1214,6 +1215,12 @@ private fun SettingsTab(
             SettingSection(tr("General"))
             SettingRow(tr("Language"), langValue, showChevron = true, onClick = onLanguage)
             var previewQuality by remember { mutableStateOf(io.github.artcraftandroid.capcraft.ui.PreviewQuality.selected(context)) }
+            var themeMode by remember { mutableStateOf(io.github.artcraftandroid.capcraft.ui.AppTheme.mode) }
+            SettingRow(
+                tr("Appearance"),
+                tr(when (themeMode) { "light" -> "Light theme"; "dark" -> "Dark theme"; else -> "System theme" }),
+                showChevron = true,
+            ) { themeMode = io.github.artcraftandroid.capcraft.ui.AppTheme.next(context) }
             SettingRow(tr("Preview quality"), if (previewQuality == "auto") tr("Auto") else previewQuality + "p", showChevron = true) {
                 previewQuality = io.github.artcraftandroid.capcraft.ui.PreviewQuality.next(context)
             }
