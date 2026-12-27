@@ -169,7 +169,7 @@ fun ExportSheet(vm: EditorViewModel, onExport: () -> Unit) {
                 val presets = listOf(
                     Triple("Reels 1080p", 1080, 30),
                     Triple("YouTube 60fps", 1080, 60),
-                    Triple("4K", 2160, 30),
+                    Triple("4K 60fps", 2160, 60),
                     Triple("WhatsApp", 720, 30),
                 )
                 presets.forEachIndexed { i, (label, presetRes, presetFps) ->
@@ -304,6 +304,22 @@ fun ExportSheet(vm: EditorViewModel, onExport: () -> Unit) {
                 style = Type.Small.copy(fontSize = 13.sp),
                 modifier = Modifier.align(Alignment.CenterHorizontally),
             )
+            // export check: warn before starting when the phone cannot hold
+            // the file (the estimate plus working room), not halfway through
+            val context = androidx.compose.ui.platform.LocalContext.current
+            val freeMb = remember {
+                runCatching {
+                    val stat = android.os.StatFs(context.filesDir.absolutePath)
+                    stat.availableBytes / 1024.0 / 1024.0
+                }.getOrDefault(Double.MAX_VALUE)
+            }
+            if (freeMb < mb * 1.5 + 100) {
+                Text(
+                    tr("Not enough free space for this export"),
+                    style = Type.Small.copy(fontSize = 13.sp, color = Color(0xFFFF8A65)),
+                    modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 4.dp),
+                )
+            }
         }
     }
 }

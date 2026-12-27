@@ -404,6 +404,8 @@
     "Storage": "ストレージ",
     "About": "情報",
     "Preview proxies": "プレビュー用プロキシ",
-    "Clear preview proxies? Playback may lag until they are made again; projects are kept.": "プレビュー用プロキシを消去しますか？再作成まで再生が重くなる場合があります。プロジェクトは残ります。"
+    "Clear preview proxies? Playback may lag until they are made again; projects are kept.": "プレビュー用プロキシを消去しますか？再作成まで再生が重くなる場合があります。プロジェクトは残ります。",
+    "Not enough free space for this export": "この書き出しには空き容量が足りません",
+    "4K 60fps": "4K 60fps"
   }
 }
