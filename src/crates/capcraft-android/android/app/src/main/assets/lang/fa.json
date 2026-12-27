@@ -465,6 +465,8 @@
     "No beats inside the clip": "داخل کلیپ بیتی نیست",
     "Cut on beats - Undo brings it back": "روی بیت‌ها بریده شد؛ با Undo برمی‌گردد",
     "Export SRT": "خروجی SRT",
-    "Export VTT": "خروجی VTT"
+    "Export VTT": "خروجی VTT",
+    "Loudness preset": "پریست بلندی صدا",
+    "Brings every clip with sound to one loudness.": "همه‌ی کلیپ‌های صدادار را به یک بلندی می‌رساند."
   }
 }

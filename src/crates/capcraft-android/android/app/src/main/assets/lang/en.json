@@ -465,6 +465,8 @@
     "No beats inside the clip": "No beats inside the clip",
     "Cut on beats - Undo brings it back": "Cut on beats - Undo brings it back",
     "Export SRT": "Export SRT",
-    "Export VTT": "Export VTT"
+    "Export VTT": "Export VTT",
+    "Loudness preset": "Loudness preset",
+    "Brings every clip with sound to one loudness.": "Brings every clip with sound to one loudness."
   }
 }
