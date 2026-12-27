@@ -63,12 +63,17 @@ val sherpaLibDir: String =
         ?: File(cargoWorkspaceDir, "vendor/sherpa-onnx/jniLibs/arm64-v8a").absolutePath
 
 /**
- * A fast test build (`-Pcapcraft.fastBuild=true`, the CI manual run's default): Rust builds with
- * the `fast` profile (opt-level 3, no LTO, parallel codegen) and R8/resource shrinking are
- * skipped. Same applicationId and signing as a release dry run, so it installs over it; tag
- * releases never set this.
+ * A fast test build: Rust builds with the `fast` profile (opt-level 3, no LTO, parallel
+ * codegen) and R8/resource shrinking are skipped. Same applicationId and signing as a release
+ * dry run, so it installs over it. On by default for a manual CI run
+ * (GITHUB_EVENT_NAME=workflow_dispatch) so test APKs are quick; tag releases (push) and local
+ * builds stay full. `-Pcapcraft.fastBuild=true/false` overrides either way.
  */
-val fastBuild: Boolean = providers.gradleProperty("capcraft.fastBuild").orNull == "true"
+val fastBuild: Boolean = when (providers.gradleProperty("capcraft.fastBuild").orNull) {
+    "true" -> true
+    "false" -> false
+    else -> providers.environmentVariable("GITHUB_EVENT_NAME").orNull == "workflow_dispatch"
+}
 
 /** Builds `libcapcraft_android.so` (release profile, or `fast` for test builds) for each ABI. */
 abstract class CargoNdkBuild : DefaultTask() {
