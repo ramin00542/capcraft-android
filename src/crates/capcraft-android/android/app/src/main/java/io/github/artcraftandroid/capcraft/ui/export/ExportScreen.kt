@@ -66,6 +66,7 @@ import io.github.artcraftandroid.capcraft.engine.userMessage
 import io.github.artcraftandroid.capcraft.ui.Glyph
 import io.github.artcraftandroid.capcraft.ui.LucideIcons
 import io.github.artcraftandroid.capcraft.ui.Palette
+import io.github.artcraftandroid.capcraft.ui.common.ConfirmDialog
 import io.github.artcraftandroid.capcraft.ui.Type
 import io.github.artcraftandroid.capcraft.ui.editor.EditorViewModel
 import io.github.artcraftandroid.capcraft.ui.editor.exportKbps
@@ -101,17 +102,17 @@ fun ExportScreen(vm: EditorViewModel, onClose: () -> Unit, onHome: () -> Unit) {
     var progress by remember { mutableFloatStateOf(0f) }
     // a new try after a failure starts the export again
     var attempt by remember { mutableIntStateOf(0) }
+    var confirmingCancel by remember { mutableStateOf(false) }
+    fun requestClose() {
+        if (stage is Stage.Running && progress > 0.05f) confirmingCancel = true
+        else { if (stage is Stage.Running) runCatching { cancelExport() }; onClose() }
+    }
     // the notification an export in the background shows its progress in; asked for once
     val notify = androidx.activity.compose.rememberLauncherForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
     ) {}
 
-    BackHandler {
-        if (stage is Stage.Running) {
-            runCatching { cancelExport() }
-        }
-        onClose()
-    }
+    BackHandler { requestClose() }
 
     LaunchedEffect(attempt) {
         if (android.os.Build.VERSION.SDK_INT >= 33 &&
@@ -220,10 +221,7 @@ fun ExportScreen(vm: EditorViewModel, onClose: () -> Unit, onHome: () -> Unit) {
             .clickable(enabled = false) {},
     ) {
         Row(Modifier.fillMaxWidth().height(50.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.minimumInteractiveComponentSize().size(44.dp).clickable {
-                if (stage is Stage.Running) runCatching { cancelExport() }
-                onClose()
-            }, contentAlignment = Alignment.Center) {
+            Box(Modifier.minimumInteractiveComponentSize().size(44.dp).clickable { requestClose() }, contentAlignment = Alignment.Center) {
                 Glyph(if (stage is Stage.Done) LucideIcons.ChevronLeft else LucideIcons.X, Palette.Text, size = 26.dp)
             }
             Spacer(Modifier.weight(1f))
@@ -317,6 +315,19 @@ fun ExportScreen(vm: EditorViewModel, onClose: () -> Unit, onHome: () -> Unit) {
                 Modifier.padding(16.dp).fillMaxWidth().height(44.dp).clip(RoundedCornerShape(8.dp)).background(Color(0x22FFFFFF)).clickable(onClick = onHome),
                 contentAlignment = Alignment.Center,
             ) { Text(tr("New project"), style = Type.BodyStrong) }
+        }
+    }
+
+    if (confirmingCancel) {
+        ConfirmDialog(
+            text = "Cancel the export?",
+            confirm = "Cancel",
+            destructive = true,
+            onDismiss = { confirmingCancel = false },
+        ) {
+            confirmingCancel = false
+            runCatching { cancelExport() }
+            onClose()
         }
     }
 }
@@ -456,6 +467,7 @@ private fun publish(context: Context, file: File): Uri? {
     if (uri != null) file.delete()
     return uri
 }
+
 
 private fun share(context: Context, uri: Uri) {
     val send = Intent(Intent.ACTION_SEND).apply {

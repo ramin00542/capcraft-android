@@ -45,7 +45,7 @@ internal fun material(name: String, vararg paths: String): ImageVector {
     return b.build()
 }
 
-private val RTL_MIRRORED_ICONS = setOf("chevron-left", "chevron-right", "chevrons-left", "arrow-left")
+private val RTL_MIRRORED_ICONS = setOf("chevron-left", "chevron-right", "chevrons-left", "arrow-left", "undo-2", "redo-2", "undo", "redo")
 
 /** An icon at [size], tinted (auto-mirroring directional navigation chevrons in RTL layouts). */
 @Composable

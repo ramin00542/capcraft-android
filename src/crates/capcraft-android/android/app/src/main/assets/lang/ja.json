@@ -387,6 +387,10 @@
     "The exported file could not be saved to device storage.": "書き出したファイルを端末に保存できませんでした。",
     "No projects of this kind": "この種類のプロジェクトはありません",
     "Minimal cropping": "最小限のクロップ",
-    "Most stable": "最も安定"
+    "Most stable": "最も安定",
+    "Remove the %s language pack?": "%sの言語パックを削除しますか？",
+    "Could not save the template": "テンプレートを保存できませんでした",
+    "Cancel the export?": "書き出しをキャンセルしますか？",
+    "Keep exporting": "書き出しを続ける"
   }
 }
