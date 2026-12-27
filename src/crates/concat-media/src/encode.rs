@@ -1773,7 +1773,7 @@ impl Encoder {
             ENCODER_PATIENCE,
         )?;
         sent.map_err(|refused| match refused {
-            Refused::Error(error) => ffi::fail("encode", &self.path, error),
+            Refused::Error(error) => self.encoder_error("encode", error),
             Refused::Stalled => self.stalled(format!(
                 "the encoder took no {} for {} seconds",
                 if frame.is_some() {
@@ -1784,6 +1784,26 @@ impl Encoder {
                 ENCODER_PATIENCE.as_secs()
             )),
         })
+    }
+
+    /// An encoder failure, told apart when it is the hardware component
+    /// answering "Invalid data found" - some phones' MediaCodec encoders
+    /// do that part way through an export they had accepted, and the
+    /// export then goes again on the CPU (see
+    /// [`Error::hardware_encoder_failed`]). Anything else, and anything
+    /// on the CPU, is the plain failure it always was: a full disk or a
+    /// bad frame would fail the second pass too.
+    fn encoder_error(&self, operation: &'static str, error: ffmpeg::Error) -> Error {
+        if self.hardware && matches!(error, ffmpeg::Error::InvalidData) {
+            Error::EncoderFailed {
+                operation,
+                path: self.path.clone(),
+                detail: error.to_string(),
+                hardware: true,
+            }
+        } else {
+            ffi::fail(operation, &self.path, error)
+        }
     }
 
     /// The failure of an encoder that stopped, saying `detail` and whether
@@ -1841,12 +1861,12 @@ impl Encoder {
                     packet.rescale_ts(self.encoder_time_base, self.stream_time_base);
                     packet
                         .write_interleaved(&mut self.output)
-                        .map_err(|error| ffi::fail("write packet", &self.path, error))?;
+                        .map_err(|error| self.encoder_error("write packet", error))?;
                     packets += 1;
                 }
                 Err(ffmpeg::Error::Eof) => return Ok(Drained::Ended),
                 Err(error) if ffi::is_again(&error) => return Ok(Drained::Again { packets }),
-                Err(error) => return Err(ffi::fail("encode", &self.path, error)),
+                Err(error) => return Err(self.encoder_error("encode", error)),
             }
         }
     }
