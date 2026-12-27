@@ -137,6 +137,49 @@ private fun alignCaptionPositions(vm: EditorViewModel): Boolean {
     return batch.length() > 0
 }
 
+/** The package that lights a title's words one by one, karaoke-style (see OtherPanels). */
+private const val WORD_REVEAL = "capcraft.word-reveal"
+
+/** Where the timeline keeps each clip's chosen animations, by clip id (see OtherPanels). */
+private const val ANIMATIONS_EXTRA = "capcraftAnimations"
+
+/**
+ * Word-by-word highlight on every caption at once, in one step: the same karaoke the text
+ * Animations' In shelf puts on one title - the word-reveal package first on the chain, lit over
+ * most of the caption's own length, so a short caption lights quickly and a long one slowly.
+ * Each caption keeps its words, look, place and any out/combo/loop it had; only its In becomes
+ * Karaoke, and the choice is kept on the timeline so the Animations panel shows it again.
+ * One batch, so one undo takes it off them all. True when there were captions to light.
+ */
+private fun karaokeCaptions(vm: EditorViewModel): Boolean {
+    val ids = captionIds(vm)
+    if (ids.isEmpty()) return false
+    val animations = runCatching {
+        vm.session?.extra(ANIMATIONS_EXTRA)?.takeIf { it.isNotBlank() }?.let(::JSONObject)
+    }.getOrNull() ?: JSONObject()
+    val batch = JSONArray()
+    ids.forEach { id ->
+        val json = vm.clipJson(id) ?: return@forEach
+        val seconds = ((vm.clip(id)?.durationUs ?: 0L) / 1e6).coerceAtLeast(0.1)
+        val span = (seconds * 0.8).coerceAtLeast(0.1)
+        val chain = json.optJSONArray("videoEffects") ?: JSONArray()
+        val next = JSONArray()
+        val params = JSONObject().put("span", span).put("karaoke", 1)
+        next.put(JSONObject().put("id", WORD_REVEAL).put("params", params))
+        for (i in 0 until chain.length()) {
+            chain.getJSONObject(i).let { if (it.optString("id") != WORD_REVEAL) next.put(it) }
+        }
+        batch.put(JSONObject().put("op", "updateClip").put("clipId", id).put("patch", JSONObject().put("videoEffects", next)))
+        val mine = animations.optJSONObject(id) ?: JSONObject()
+        mine.put("in", JSONObject().put("name", "Karaoke").put("seconds", span))
+        animations.put(id, mine)
+    }
+    if (batch.length() == 0) return false
+    batch.put(JSONObject().put("op", "setTimelineExtra").put("key", ANIMATIONS_EXTRA).put("value", animations))
+    vm.edit { applyBatch(batch.toString()) }
+    return true
+}
+
 /**
  * Caption templates: our looks for captions, four across, one tap putting a look on every caption
  * at once, as the reference's Captions group offers its own.
@@ -145,7 +188,7 @@ private fun alignCaptionPositions(vm: EditorViewModel): Boolean {
 fun CaptionTemplatesPanel(vm: EditorViewModel) {
     var chosen by remember { mutableIntStateOf(-1) }
     val any = remember(vm.timeline?.revision) { captionIds(vm).isNotEmpty() }
-    PanelFrame("Caption templates", vm, height = 324.dp) {
+    PanelFrame("Caption templates", vm, height = 382.dp) {
         if (!any) {
             Text(
                 "Make captions first - with Auto captions, Enter captions or a caption file - then give them all a look here.",
@@ -173,6 +216,14 @@ fun CaptionTemplatesPanel(vm: EditorViewModel) {
                 contentAlignment = Alignment.Center,
             ) {
                 Text(tr("Same position for all captions"), style = Type.Body.copy(color = Palette.Text))
+            }
+            Box(
+                Modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(8.dp))
+                    .background(Palette.Card)
+                    .clickable { karaokeCaptions(vm) },
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(tr("Word-by-word highlight for all captions"), style = Type.Body.copy(color = Palette.Text))
             }
         }
     }
