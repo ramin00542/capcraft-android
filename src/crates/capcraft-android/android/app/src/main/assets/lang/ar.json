@@ -463,6 +463,8 @@
     "Move the playhead inside the clip to trim it": "حرّك رأس التشغيل داخل المقطع لقصه",
     "Cut on beats": "القطع على الإيقاع",
     "No beats inside the clip": "لا إيقاع داخل المقطع",
-    "Cut on beats - Undo brings it back": "تم القطع على الإيقاع؛ التراجع يعيده"
+    "Cut on beats - Undo brings it back": "تم القطع على الإيقاع؛ التراجع يعيده",
+    "Export SRT": "تصدير SRT",
+    "Export VTT": "تصدير VTT"
   }
 }

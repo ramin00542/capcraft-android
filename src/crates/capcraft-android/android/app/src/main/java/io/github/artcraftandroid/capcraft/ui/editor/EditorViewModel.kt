@@ -1342,13 +1342,16 @@ class EditorViewModel(app: Application, val path: String) : AndroidViewModel(app
      * The timeline's captions written as SubRip; [save] then asks where, from a name made as an
      * export's is. A timeline with no captions says so instead.
      */
-    fun exportCaptions(save: (String) -> Unit) {
+    fun exportCaptions(save: (String) -> Unit, vtt: Boolean = false) {
         val s = session ?: return
         viewModelScope.launch {
-            val result = withContext(Threads.commands) { runCatching { s.captionsSrt() } }
+            val result = withContext(Threads.commands) {
+                runCatching { if (vtt) s.captionsVtt() else s.captionsSrt() }
+            }
             result.onSuccess { text ->
                 captionsOut = text
-                save("CapCraft_" + java.text.SimpleDateFormat("yyyyMMdd_HHmmss", java.util.Locale.US).format(java.util.Date()) + ".srt")
+                val ext = if (vtt) ".vtt" else ".srt"
+                save("CapCraft_" + java.text.SimpleDateFormat("yyyyMMdd_HHmmss", java.util.Locale.US).format(java.util.Date()) + ext)
             }.onFailure { fail(it) }
         }
     }
