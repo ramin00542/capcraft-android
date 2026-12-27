@@ -451,6 +451,11 @@
     "Appearance": "المظهر",
     "Light theme": "المظهر الفاتح",
     "Dark theme": "المظهر الداكن",
-    "System theme": "مظهر النظام"
+    "System theme": "مظهر النظام",
+    "Remove silence": "إزالة الصمت",
+    "Cuts quiet stretches out of the main track. One Undo brings them back.": "يقطع الأجزاء الصامتة من المسار الرئيسي. تراجع واحد يعيدها.",
+    "Shorter cuts more pauses; longer only cuts long silences.": "الأقصر يقطع توقفات أكثر؛ الأطول يقطع الصمت الطويل فقط.",
+    "Removing silence": "جارٍ إزالة الصمت",
+    "Silence removed - Undo brings it back": "تمت إزالة الصمت؛ التراجع يعيده"
   }
 }

@@ -451,6 +451,11 @@
     "Appearance": "ظاهر برنامه",
     "Light theme": "تم روشن",
     "Dark theme": "تم تیره",
-    "System theme": "تم سیستم"
+    "System theme": "تم سیستم",
+    "Remove silence": "حذف سکوت",
+    "Cuts quiet stretches out of the main track. One Undo brings them back.": "بخش‌های ساکت خط اصلی را می‌بُرد. با یک Undo برمی‌گردند.",
+    "Shorter cuts more pauses; longer only cuts long silences.": "عدد کوچک‌تر مکث‌های بیشتری را می‌بُرد؛ بزرگ‌تر فقط سکوت‌های طولانی را.",
+    "Removing silence": "در حال حذف سکوت",
+    "Silence removed - Undo brings it back": "سکوت حذف شد؛ با Undo برمی‌گردد"
   }
 }

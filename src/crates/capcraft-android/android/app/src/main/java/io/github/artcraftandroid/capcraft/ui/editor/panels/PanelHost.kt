@@ -145,6 +145,7 @@ fun PanelHost(vm: EditorViewModel) {
                 Panel.EnterCaptions -> EnterCaptionsPage(vm)
                 Panel.BatchEdit -> BatchEditPanel(vm)
                 Panel.Beats -> BeatsPanel(vm)
+                Panel.Silence -> SilencePanel(vm)
                 Panel.Stabilize -> StabilizePanel(vm)
             }
         }

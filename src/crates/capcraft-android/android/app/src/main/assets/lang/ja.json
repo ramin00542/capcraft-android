@@ -451,6 +451,11 @@
     "Appearance": "外観",
     "Light theme": "ライトテーマ",
     "Dark theme": "ダークテーマ",
-    "System theme": "システムテーマ"
+    "System theme": "システムテーマ",
+    "Remove silence": "無音を削除",
+    "Cuts quiet stretches out of the main track. One Undo brings them back.": "メイントラックの無音部分を切り取ります。1回の取り消しで戻ります。",
+    "Shorter cuts more pauses; longer only cuts long silences.": "短いほど多くの間を切り、長いほど長い無音だけを切ります。",
+    "Removing silence": "無音を削除中",
+    "Silence removed - Undo brings it back": "無音を削除しました。取り消しで戻ります"
   }
 }
