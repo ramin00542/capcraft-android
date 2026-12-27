@@ -185,23 +185,23 @@ private fun newProjectName(existing: List<ProjectSummary>): String {
 }
 
 /** A home shortcut: the tool that opens on the media picked for it. */
-private class Shortcut(val id: String, val label: String, val icon: ImageVector, val videoOnly: Boolean = true)
+private class Shortcut(val id: String, val label: String, val icon: ImageVector, val videoOnly: Boolean = true, val tint: Color = Color(0xFF27B9D9))
 
 /**
  * The home tools, in the order the reference lists the ones that work on the phone alone. Shoot and
  * record hands over to the phone's camera; Audio tools opens a list of its own.
  */
 private val SHORTCUTS = listOf(
-    Shortcut("autocut", "AutoCut", LucideIcons.Clapperboard, videoOnly = false),
-    Shortcut("retouch", "Retouch", LucideIcons.Smile, videoOnly = false),
-    Shortcut("phototools", "Photo tools", LucideIcons.Image, videoOnly = false),
-    Shortcut("camera", "Shoot and record", LucideIcons.Camera),
-    Shortcut("enhance", "Auto enhance", LucideIcons.WandSparkles, videoOnly = false),
-    Shortcut("cover", "Cover maker", LucideIcons.ImagePlay),
-    Shortcut("captions", "Auto captions", LucideIcons.Captions),
-    Shortcut("removebg", "Remove background", LucideIcons.UserRoundX, videoOnly = false),
-    Shortcut("speed", "Adjust speed", LucideIcons.Gauge),
-    Shortcut("audiotools", "Audio tools", LucideIcons.AudioLines),
+    Shortcut("autocut", "AutoCut", LucideIcons.Clapperboard, videoOnly = false, tint = Color(0xFF7E61EE)),
+    Shortcut("retouch", "Retouch", LucideIcons.Smile, videoOnly = false, tint = Color(0xFFE36BBF)),
+    Shortcut("phototools", "Photo tools", LucideIcons.Image, videoOnly = false, tint = Color(0xFF27B9D9)),
+    Shortcut("camera", "Shoot and record", LucideIcons.Camera, tint = Color(0xFF2FBF71)),
+    Shortcut("enhance", "Auto enhance", LucideIcons.WandSparkles, videoOnly = false, tint = Color(0xFFF2A93B)),
+    Shortcut("cover", "Cover maker", LucideIcons.ImagePlay, tint = Color(0xFF5C9CF0)),
+    Shortcut("captions", "Auto captions", LucideIcons.Captions, tint = Color(0xFFE67300)),
+    Shortcut("removebg", "Remove background", LucideIcons.UserRoundX, videoOnly = false, tint = Color(0xFF00B2C2)),
+    Shortcut("speed", "Adjust speed", LucideIcons.Gauge, tint = Color(0xFFDA3B3B)),
+    Shortcut("audiotools", "Audio tools", LucideIcons.AudioLines, tint = Color(0xFF8B7CF2)),
 )
 
 /** Photo tools' list: each a tool, with what it does in a line. */
@@ -616,10 +616,13 @@ private fun EditTab(
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
                 row.forEach { s ->
                     Column(
-                        Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).clickable { onShortcut(s) }.padding(vertical = 22.dp),
+                        Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).clickable { onShortcut(s) }.padding(vertical = 14.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        Glyph(s.icon, Home.Ink, size = 26.dp)
+                        Box(
+                            Modifier.size(52.dp).clip(RoundedCornerShape(16.dp)).background(s.tint.copy(alpha = 0.16f)),
+                            contentAlignment = Alignment.Center,
+                        ) { Glyph(s.icon, s.tint, size = 26.dp) }
                         Spacer(Modifier.height(10.dp))
                         Text(tr(s.label), style = ink(13f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
@@ -943,7 +946,7 @@ private fun ProjectRow(p: ProjectSummary, ticked: Boolean?, onOpen: () -> Unit, 
         Column(Modifier.weight(1f)) {
             Text(p.name.ifBlank { tr("Untitled") }, style = ink(15f, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(4.dp))
-            Text(stamp(p.modifiedMs), style = ink(13f, color = Home.Muted))
+            Text(stamp(p.modifiedMs, LocalLanguagePack.current.code == "fa"), style = ink(13f, color = Home.Muted))
             Spacer(Modifier.height(4.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 // a photo project shows a picture and its size alone, as the reference lists them
@@ -975,10 +978,30 @@ private fun ProjectRow(p: ProjectSummary, ticked: Boolean?, onOpen: () -> Unit, 
     }
 }
 
-/** When a project was last changed, in the phone's own order of day, month and year. */
-private fun stamp(ms: Long): String {
+/** When a project was last changed; Persian shows the Jalali date with Persian digits. */
+private fun stamp(ms: Long, persian: Boolean): String {
+    if (persian) return jalaliStamp(ms)
     val pattern = android.text.format.DateFormat.getBestDateTimePattern(Locale.getDefault(), "MMddyyyyHHmm").replace(", ", " ")
     return SimpleDateFormat(pattern, Locale.getDefault()).format(Date(ms))
+}
+
+private val JALALI_MONTHS = listOf(
+    "فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور",
+    "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند",
+)
+
+private fun faDigits(text: String): String = text.map { if (it in '0'..'9') '۰' + (it - '0') else it }.joinToString("")
+
+/** The Jalali date of [ms] from Android's own Persian calendar, as "۶ دی ۱۴۰۵، ۲۳:۵۲". */
+private fun jalaliStamp(ms: Long): String {
+    val cal = android.icu.util.PersianCalendar()
+    cal.timeInMillis = ms
+    val jy = cal.get(android.icu.util.Calendar.YEAR)
+    val jm = cal.get(android.icu.util.Calendar.MONTH) + 1
+    val jd = cal.get(android.icu.util.Calendar.DAY_OF_MONTH)
+    val hh = cal.get(android.icu.util.Calendar.HOUR_OF_DAY)
+    val mm = cal.get(android.icu.util.Calendar.MINUTE)
+    return faDigits("$jd ${JALALI_MONTHS[jm - 1]} $jy، %02d:%02d".format(Locale.US, hh, mm))
 }
 
 private fun size(bytes: Long): String = when {
