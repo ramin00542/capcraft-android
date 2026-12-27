@@ -199,5 +199,7 @@ pub fn clear_playback_for(project_path: String) {
 /// running.
 #[uniffi::export]
 pub fn is_preparing_media() -> bool {
-    concat_host::scrub::is_busy() || running().is_some_and(|player| player.is_preparing())
+    concat_host::proxy::is_busy()
+        || concat_host::scrub::is_busy()
+        || running().is_some_and(|player| player.is_preparing())
 }
