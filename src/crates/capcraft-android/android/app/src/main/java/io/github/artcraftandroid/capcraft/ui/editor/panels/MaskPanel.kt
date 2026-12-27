@@ -76,6 +76,7 @@ import kotlin.math.sin
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
+import io.github.artcraftandroid.capcraft.ui.i18n.tr
 
 private const val MASK = "concat.mask"
 
@@ -242,7 +243,7 @@ private fun MaskTile(label: String, selected: Boolean, adjust: Boolean, onClick:
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Glyph(LucideIcons.SlidersHorizontal, Color.White, size = 20.dp)
                     Spacer(Modifier.height(2.dp))
-                    Text("Adjust", style = Type.Tiny.copy(color = Color.White, fontWeight = FontWeight.SemiBold))
+                    Text(tr("Adjust"), style = Type.Tiny.copy(color = Color.White, fontWeight = FontWeight.SemiBold))
                 }
             } else {
                 glyph()
@@ -420,7 +421,7 @@ private fun MaskAdjust(vm: EditorViewModel, clipId: String, shape: Int, params: 
             ) {
                 Glyph(LucideIcons.RotateCcw, Palette.DockText, size = 18.dp)
                 Spacer(Modifier.width(8.dp))
-                Text("Reset", style = Type.Body.copy(color = Palette.DockText))
+                Text(tr("Reset"), style = Type.Body.copy(color = Palette.DockText))
             }
         }
     }

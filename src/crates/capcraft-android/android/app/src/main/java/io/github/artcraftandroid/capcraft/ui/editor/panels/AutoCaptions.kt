@@ -424,7 +424,7 @@ fun AutoCaptionsSheet(vm: EditorViewModel, lyrics: Boolean = false) {
                 Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                     Glyph(LucideIcons.Captions, Palette.Text, size = 20.dp)
                     Spacer(Modifier.width(12.dp))
-                    Text("Style", style = Type.Body.copy(fontSize = 16.sp, color = Palette.Text))
+                    Text(tr("Style"), style = Type.Body.copy(fontSize = 16.sp, color = Palette.Text))
                 }
                 Row(
                     Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(start = 12.dp, end = 12.dp, bottom = 14.dp),
@@ -513,7 +513,7 @@ private fun LookChip(l: CaptionLook, selected: Boolean, onClick: () -> Unit) {
         contentAlignment = Alignment.Center,
     ) {
         if (l.name == "Default") {
-            Text("Default", style = Type.Body.copy(color = Palette.Text))
+            Text(tr("Default"), style = Type.Body.copy(color = Palette.Text))
             return@Box
         }
         val colour = runCatching { Color(android.graphics.Color.parseColor(l.color)) }.getOrDefault(Color.White)

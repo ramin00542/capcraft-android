@@ -45,6 +45,7 @@ import io.github.artcraftandroid.capcraft.ui.editor.EditorViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
+import io.github.artcraftandroid.capcraft.ui.i18n.tr
 
 /** Where the tracking target sits, as fractions of the frame, while the Tracking sheet is open. */
 object TrackTarget {
@@ -199,7 +200,7 @@ fun CameraTrackingPanel(vm: EditorViewModel) {
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Glyph(LucideIcons.Crosshair, Palette.Accent, size = 20.dp)
-                    Text("Custom", style = Type.Small.copy(color = Palette.Accent, fontSize = 12.sp))
+                    Text(tr("Custom"), style = Type.Small.copy(color = Palette.Accent, fontSize = 12.sp))
                 }
             }
             Spacer(Modifier.height(6.dp))

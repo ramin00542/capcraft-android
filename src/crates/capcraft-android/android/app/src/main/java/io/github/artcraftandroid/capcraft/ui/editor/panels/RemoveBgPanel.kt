@@ -60,6 +60,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
+import io.github.artcraftandroid.capcraft.ui.i18n.tr
 
 private const val CHROMA = "concat.chroma-key"
 
@@ -279,7 +280,7 @@ fun ChromaPanel(vm: EditorViewModel) {
                 contentAlignment = Alignment.Center,
             ) { Glyph(LucideIcons.Crosshair, if (picking || chroma != null) Palette.Accent else Palette.DockText, size = 22.dp) }
             Spacer(Modifier.height(6.dp))
-            Text("Color picker", style = Type.Small.copy(fontSize = 12.sp, color = if (picking || chroma != null) Palette.Accent else Palette.TextSecondary))
+            Text(tr("Color picker"), style = Type.Small.copy(fontSize = 12.sp, color = if (picking || chroma != null) Palette.Accent else Palette.TextSecondary))
         }
         Spacer(Modifier.height(12.dp))
         val on = chroma != null

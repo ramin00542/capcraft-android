@@ -63,6 +63,7 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 import org.json.JSONArray
 import org.json.JSONObject
+import io.github.artcraftandroid.capcraft.ui.i18n.tr
 
 // ── Animation ──
 
@@ -592,7 +593,7 @@ fun BackgroundPanel(vm: EditorViewModel, tab: Int) {
         Row(Modifier.clickable(onClick = ::applyToAll).padding(vertical = 8.dp, horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Glyph(LucideIcons.Layers, Palette.DockText, size = 18.dp)
             Spacer(Modifier.width(6.dp))
-            Text("Apply to all", style = Type.Body.copy(color = Palette.DockText))
+            Text(tr("Apply to all"), style = Type.Body.copy(color = Palette.DockText))
         }
     }) {
         Row(

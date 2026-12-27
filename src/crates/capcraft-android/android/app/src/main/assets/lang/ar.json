@@ -279,6 +279,15 @@
     "Reels 1080p": "ريلز 1080p",
     "YouTube 60fps": "يوتيوب 60fps",
     "WhatsApp": "واتساب",
-    "Files": "الملفات"
+    "Files": "الملفات",
+    "Apply to all": "تطبيق على الكل",
+    "Enter text": "أدخل النص",
+    "Default": "افتراضي",
+    "Import": "استيراد",
+    "Custom": "مخصص",
+    "Save preset": "حفظ الإعداد",
+    "Color picker": "منتقي الألوان",
+    "Light": "خفيف",
+    "Intense": "قوي"
   }
 }

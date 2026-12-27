@@ -44,6 +44,7 @@ import io.github.artcraftandroid.capcraft.ui.Palette
 import io.github.artcraftandroid.capcraft.ui.Type
 import org.json.JSONObject
 import kotlin.math.roundToInt
+import io.github.artcraftandroid.capcraft.ui.i18n.tr
 
 /** A sheet of the Adjust tab's own: Reset at the left, its name in the middle, a button to fold it away. */
 @Composable
@@ -52,7 +53,7 @@ private fun SheetHead(title: String, onReset: () -> Unit, onClose: () -> Unit) {
         Row(Modifier.align(Alignment.CenterStart).clickable(onClick = onReset).padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Glyph(LucideIcons.RotateCcw, Palette.TextSecondary, size = 16.dp)
             Spacer(Modifier.width(6.dp))
-            Text("Reset", style = Type.Small.copy(color = Palette.TextSecondary))
+            Text(tr("Reset"), style = Type.Small.copy(color = Palette.TextSecondary))
         }
         Text(title, style = Type.Body.copy(color = Palette.Text), modifier = Modifier.align(Alignment.Center))
         Box(Modifier.align(Alignment.CenterEnd).size(40.dp).clickable(onClick = onClose), contentAlignment = Alignment.Center) {

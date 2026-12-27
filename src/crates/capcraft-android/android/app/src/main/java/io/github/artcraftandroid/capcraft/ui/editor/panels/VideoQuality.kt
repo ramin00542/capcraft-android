@@ -50,6 +50,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
+import io.github.artcraftandroid.capcraft.ui.i18n.tr
 
 private const val ADJUST = "concat.adjust"
 private const val CLEAN = "capcraft.clean-picture"
@@ -498,7 +499,7 @@ internal fun ColumnScope.QualityContent(vm: EditorViewModel) {
         ) {
             Glyph(LucideIcons.RotateCcw, Palette.DockText, size = 18.dp)
             Spacer(Modifier.width(6.dp))
-            Text("Reset", style = Type.Body.copy(color = Palette.DockText))
+            Text(tr("Reset"), style = Type.Body.copy(color = Palette.DockText))
         }
     }
 }
