@@ -261,6 +261,17 @@ private fun MediaPickerPage(req: MediaRequest, onClose: () -> Unit, onDone: (Lis
         partial = limited(context)
         reads++
     }
+    // Files the gallery grid cannot see - Downloads, a project folder, a
+    // memory card - through the system document picker (#73). The choice
+    // goes where a grid choice goes; cancelling stays on this page.
+    val fromFilesMany = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        if (uris.isNotEmpty()) {
+            if (tabs[tab] == "Collage") onCollage(uris.take(9)) else onDone(uris.take(50))
+        }
+    }
+    val fromFilesOne = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) onDone(listOf(uri))
+    }
     val all by produceState<List<Item>?>(null, reads) { value = withContext(Dispatchers.IO) { runCatching { loadMedia(context) }.getOrDefault(emptyList()) } }
     val chosen = remember { mutableStateListOf<Item>() }
     // what the open project holds already, marked on its tiles
@@ -295,6 +306,19 @@ private fun MediaPickerPage(req: MediaRequest, onClose: () -> Unit, onDone: (Lis
                     Glyph(if (albums) LucideIcons.ChevronUp else LucideIcons.ChevronDown, Color.Black, size = 13.dp)
                 }
             }
+            Spacer(Modifier.weight(1f))
+            Text(
+                tr("Files"),
+                style = Type.BodyStrong.copy(color = Palette.Accent, fontSize = 15.sp),
+                modifier = Modifier.clickable {
+                    val types = when {
+                        tabs[tab] == "Collage" || req.kinds == MediaKinds.BOTH -> arrayOf("video/*", "image/*")
+                        req.kinds == MediaKinds.VIDEO -> arrayOf("video/*")
+                        else -> arrayOf("image/*")
+                    }
+                    if (req.multiple || tabs[tab] == "Collage") fromFilesMany.launch(types) else fromFilesOne.launch(types)
+                }.padding(horizontal = 12.dp, vertical = 10.dp),
+            )
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0xFF222222)))
         Row(Modifier.fillMaxWidth().height(46.dp)) {
