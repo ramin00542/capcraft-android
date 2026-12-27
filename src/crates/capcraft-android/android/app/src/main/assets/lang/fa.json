@@ -391,6 +391,14 @@
     "Remove the %s language pack?": "پک زبان %s حذف شود؟",
     "Could not save the template": "قالب ذخیره نشد",
     "Cancel the export?": "اکسپورت لغو شود؟",
-    "Keep exporting": "ادامه‌ی اکسپورت"
+    "Keep exporting": "ادامه‌ی اکسپورت",
+    "Professional compression": "فشرده‌سازی حرفه‌ای",
+    "High quality": "کیفیت بالا",
+    "Balanced": "متعادل",
+    "Very small file": "حجم خیلی کم",
+    "Target size": "حجم هدف",
+    "Under %d MB": "زیر %d مگابایت",
+    "This size is very small for this length: quality will drop a lot": "این حجم برای این مدت خیلی کم است: کیفیت خیلی افت می‌کند",
+    "Suggested for this video: %s": "پیشنهاد برای این ویدیو: %s"
   }
 }

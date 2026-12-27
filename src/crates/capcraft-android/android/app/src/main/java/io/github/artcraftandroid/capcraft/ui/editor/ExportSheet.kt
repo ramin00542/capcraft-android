@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -54,7 +56,7 @@ private val RESOLUTIONS = listOf(480, 720, 1080, 1440, 2160)
 private val RESOLUTION_LABELS = listOf("480p", "720p", "1080p", "2k", "4k")
 private val FRAME_RATES = listOf(24, 25, 30, 50, 60)
 /** The bitrate stops, megabits a second. */
-private val MBPS = listOf(5, 10, 20, 50, 100)
+private val MBPS = listOf(0.5, 1.0, 2.0, 5.0, 10.0, 20.0, 50.0, 100.0)
 private val GIF_SIZES = listOf(240, 320, 480)
 private val GIF_RATES = listOf(8, 10, 15)
 
@@ -67,7 +69,7 @@ fun exportResolutionOf(vm: EditorViewModel): Int {
 
 /** The bitrate an export uses, kilobits a second: the one chosen, or the one suggested for its size. */
 fun exportKbps(vm: EditorViewModel, width: Int, height: Int): Int =
-    vm.exportMbps?.let { it * 1000 } ?: suggestedBitrateKbps(width.toUInt(), height.toUInt(), vm.exportFps.toUInt()).toInt()
+    vm.exportMbps?.let { (it * 1000).roundToInt() } ?: suggestedBitrateKbps(width.toUInt(), height.toUInt(), vm.exportFps.toUInt()).toInt()
 
 /**
  * The export settings, dropped down from the top over the dimmed editor: Video or GIF, then the
@@ -85,6 +87,7 @@ fun ExportSheet(vm: EditorViewModel, onExport: () -> Unit) {
             Modifier.fillMaxWidth().background(Palette.Timeline)
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
                 .statusBarsPadding()
+                .verticalScroll(rememberScrollState())
                 .padding(bottom = 16.dp),
         ) {
             Row(Modifier.fillMaxWidth().height(50.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -136,7 +139,7 @@ fun ExportSheet(vm: EditorViewModel, onExport: () -> Unit) {
             val res = exportResolutionOf(vm)
             val r = RESOLUTIONS.indexOf(res).coerceAtLeast(0)
             SettingSlider(tr("Resolution"), tr(RESOLUTION_HINTS[r]), RESOLUTION_LABELS, r.toFloat()) {
-                vm.exportResolution = RESOLUTIONS[it.roundToInt().coerceIn(0, RESOLUTIONS.size - 1)]
+                vm.exportResolution = RESOLUTIONS[it.roundToInt().coerceIn(0, RESOLUTIONS.size - 1)]; vm.exportCompression = null
             }
             if (vm.exportPhoto) {
                 Divider()
@@ -149,15 +152,16 @@ fun ExportSheet(vm: EditorViewModel, onExport: () -> Unit) {
             }
             val f = FRAME_RATES.indexOf(vm.exportFps).coerceAtLeast(2)
             SettingSlider(tr("Frame rate"), tr(if (vm.exportFps >= 50) "Very smooth motion" else "Steady, everyday motion"), FRAME_RATES.map { "$it" }, f.toFloat()) {
-                vm.exportFps = FRAME_RATES[it.roundToInt().coerceIn(0, FRAME_RATES.size - 1)]
+                vm.exportFps = FRAME_RATES[it.roundToInt().coerceIn(0, FRAME_RATES.size - 1)]; vm.exportCompression = null
             }
             val dims = exportSize(t.width, t.height, res.toUInt())
-            val suggested = (suggestedBitrateKbps(dims[0], dims[1], vm.exportFps.toUInt()).toInt() / 1000.0).roundToInt().coerceAtLeast(1)
+            val suggested = (suggestedBitrateKbps(dims[0], dims[1], vm.exportFps.toUInt()).toInt() / 1000.0).coerceAtLeast(0.5)
             val mbps = vm.exportMbps ?: suggested
-            SettingSlider(tr("Bitrate (Mbps)"), trf("Suggested for this video: %d", suggested), MBPS.map { "$it" }, mbpsToPosition(mbps), continuous = true) {
+            SettingSlider(tr("Bitrate (Mbps)"), trf("Suggested for this video: %s", if (suggested < 10) "%.1f".format(suggested) else "${suggested.roundToInt()}"), MBPS.map { if (it < 1) "$it" else "${it.toInt()}" }, mbpsToPosition(mbps), continuous = true) {
                 val chosen = positionToMbps(it)
                 // the suggestion is sticky, so it can be found again
-                vm.exportMbps = if (abs(chosen - suggested) <= max(1, suggested / 10)) null else chosen
+                vm.exportCompression = null
+                vm.exportMbps = if (abs(chosen - suggested) <= max(0.2, suggested / 10)) null else chosen
             }
             // one-tap presets (idea from CapCraft Pro): set resolution, frame rate
             // and bitrate together; the sliders above stay for fine-tuning
@@ -175,12 +179,13 @@ fun ExportSheet(vm: EditorViewModel, onExport: () -> Unit) {
                         Modifier.weight(1f).height(36.dp).clip(RoundedCornerShape(8.dp))
                             .background(if (active) Palette.Accent else Palette.Chip)
                             .clickable {
+                                vm.exportCompression = null
                                 vm.exportResolution = presetRes
                                 vm.exportFps = presetFps
                                 vm.exportMbps = if (label == "WhatsApp") {
                                     // about 14 MB for the whole file, at least 1 Mbps
                                     val secs = (t.durationUs / 1e6).coerceAtLeast(1.0)
-                                    (14.0 * 8 / secs).roundToInt().coerceIn(1, 10)
+                                    (14.0 * 8 / secs).coerceIn(0.5, 10.0)
                                 } else null
                             },
                         contentAlignment = Alignment.Center,
@@ -210,6 +215,87 @@ fun ExportSheet(vm: EditorViewModel, onExport: () -> Unit) {
                     Spacer(Modifier.width(8.dp))
                 }
             }
+            // professional compression: HEVC + a bitrate well under the camera
+            // suggestion, for long family videos joined from pieces
+            Text(
+                tr("Professional compression"),
+                style = Type.Body.copy(fontSize = 16.sp, color = Palette.DockText),
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+            )
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp)) {
+                val canvasShort = min(t.width.toInt(), t.height.toInt())
+                val levels = listOf(
+                    Triple("high", "High quality", 0.55),
+                    Triple("balanced", "Balanced", 0.45),
+                    Triple("small", "Very small file", 0.40),
+                )
+                levels.forEachIndexed { i, (key, label, factor) ->
+                    if (i > 0) Spacer(Modifier.width(8.dp))
+                    val active = vm.exportCompression == key
+                    Box(
+                        Modifier.weight(1f).height(36.dp).clip(RoundedCornerShape(8.dp))
+                            .background(if (active) Palette.Accent else Palette.Chip)
+                            .clickable {
+                                val cap = when (key) { "high" -> 1080; "balanced" -> 720; else -> 480 }
+                                val targetRes = min(cap, max(canvasShort, 480))
+                                val targetFps = min(vm.exportFps, 30)
+                                val d = exportSize(t.width, t.height, targetRes.toUInt())
+                                val sugg = suggestedBitrateKbps(d[0], d[1], targetFps.toUInt()).toInt()
+                                vm.exportResolution = targetRes
+                                vm.exportFps = targetFps
+                                vm.exportHevc = true
+                                vm.exportMbps = ((sugg * factor).roundToInt().coerceAtLeast(300)) / 1000.0
+                                vm.exportCompression = key
+                            },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(tr(label), style = Type.Small.copy(fontSize = 13.sp, color = if (active) Palette.OnAccent else Palette.DockText), maxLines = 1)
+                    }
+                }
+            }
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(tr("Target size"), style = Type.Body.copy(fontSize = 16.sp, color = Palette.DockText), modifier = Modifier.weight(1f))
+                listOf(50, 100, 200).forEach { targetMb ->
+                    val key = "target$targetMb"
+                    val active = vm.exportCompression == key
+                    Box(
+                        Modifier.height(36.dp).clip(RoundedCornerShape(8.dp))
+                            .background(if (active) Palette.Accent else Palette.Chip)
+                            .clickable {
+                                val secs = (t.durationUs / 1e6).coerceAtLeast(1.0)
+                                // total budget minus ~96 kbps of sound, never under
+                                // 300 kbps of picture, never above the suggestion
+                                val budget = (targetMb * 8.0 * 1000 / secs - 96).roundToInt()
+                                val capRes = min(1080, max(min(t.width.toInt(), t.height.toInt()), 480))
+                                val capFps = min(vm.exportFps, 30)
+                                val d = exportSize(t.width, t.height, capRes.toUInt())
+                                val sugg = suggestedBitrateKbps(d[0], d[1], capFps.toUInt()).toInt()
+                                vm.exportResolution = capRes
+                                vm.exportFps = capFps
+                                vm.exportHevc = true
+                                vm.exportMbps = budget.coerceIn(300, sugg) / 1000.0
+                                vm.exportCompression = key
+                            }
+                            .padding(horizontal = 12.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(trf("Under %d MB", targetMb), style = Type.Small.copy(fontSize = 13.sp, color = if (active) Palette.OnAccent else Palette.DockText), maxLines = 1)
+                    }
+                    Spacer(Modifier.width(8.dp))
+                }
+            }
+            val targetMb = vm.exportCompression?.removePrefix("target")?.toIntOrNull()
+            if (targetMb != null) {
+                val secs = (t.durationUs / 1e6).coerceAtLeast(1.0)
+                val budget = (targetMb * 8.0 * 1000 / secs - 96).roundToInt()
+                if (budget < 600) {
+                    Text(
+                        tr("This size is very small for this length: quality will drop a lot"),
+                        style = Type.Small.copy(fontSize = 13.sp, color = Color(0xFFFFB74D)),
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp),
+                    )
+                }
+            }
             Divider()
             val kbps = exportKbps(vm, dims[0].toInt(), dims[1].toInt())
             val mb = (kbps + 128) / 8.0 / 1000.0 * (t.durationUs / 1e6)
@@ -236,19 +322,21 @@ private fun Divider() {
 }
 
 /** Where [mbps] sits on the bitrate slider: between its stops, on a log scale. */
-private fun mbpsToPosition(mbps: Int): Float {
-    val v = mbps.coerceIn(MBPS.first(), MBPS.last()).toDouble()
+private fun mbpsToPosition(mbps: Double): Float {
+    val v = mbps.coerceIn(MBPS.first(), MBPS.last())
     val i = MBPS.indexOfLast { it <= v }.coerceIn(0, MBPS.size - 2)
-    val a = MBPS[i].toDouble()
-    val b = MBPS[i + 1].toDouble()
+    val a = MBPS[i]
+    val b = MBPS[i + 1]
     return (i + (ln(v) - ln(a)) / (ln(b) - ln(a))).toFloat()
 }
 
-private fun positionToMbps(position: Float): Int {
+private fun positionToMbps(position: Float): Double {
     val p = position.coerceIn(0f, (MBPS.size - 1).toFloat())
     val i = p.toInt().coerceIn(0, MBPS.size - 2)
     val f = p - i
-    return exp(ln(MBPS[i].toDouble()) + f * (ln(MBPS[i + 1].toDouble()) - ln(MBPS[i].toDouble()))).roundToInt()
+    val v = exp(ln(MBPS[i]) + f * (ln(MBPS[i + 1]) - ln(MBPS[i])))
+    // a tenth of a megabit matters at compression bitrates, not at 50
+    return if (v < 5) (v * 10).roundToInt() / 10.0 else v.roundToInt().toDouble()
 }
 
 /**

@@ -391,6 +391,14 @@
     "Remove the %s language pack?": "Remove the %s language pack?",
     "Could not save the template": "Could not save the template",
     "Cancel the export?": "Cancel the export?",
-    "Keep exporting": "Keep exporting"
+    "Keep exporting": "Keep exporting",
+    "Professional compression": "Professional compression",
+    "High quality": "High quality",
+    "Balanced": "Balanced",
+    "Very small file": "Very small file",
+    "Target size": "Target size",
+    "Under %d MB": "Under %d MB",
+    "This size is very small for this length: quality will drop a lot": "This size is very small for this length: quality will drop a lot",
+    "Suggested for this video: %s": "Suggested for this video: %s"
   }
 }

@@ -391,6 +391,14 @@
     "Remove the %s language pack?": "حذف حزمة لغة %s؟",
     "Could not save the template": "تعذّر حفظ القالب",
     "Cancel the export?": "إلغاء التصدير؟",
-    "Keep exporting": "متابعة التصدير"
+    "Keep exporting": "متابعة التصدير",
+    "Professional compression": "ضغط احترافي",
+    "High quality": "جودة عالية",
+    "Balanced": "متوازن",
+    "Very small file": "حجم صغير جداً",
+    "Target size": "الحجم المستهدف",
+    "Under %d MB": "أقل من %d ميغابايت",
+    "This size is very small for this length: quality will drop a lot": "هذا الحجم صغير جداً لهذه المدة: ستنخفض الجودة كثيراً",
+    "Suggested for this video: %s": "المقترح لهذا الفيديو: %s"
   }
 }

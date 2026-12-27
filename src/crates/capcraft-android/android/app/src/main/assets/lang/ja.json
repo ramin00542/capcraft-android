@@ -391,6 +391,14 @@
     "Remove the %s language pack?": "%sの言語パックを削除しますか？",
     "Could not save the template": "テンプレートを保存できませんでした",
     "Cancel the export?": "書き出しをキャンセルしますか？",
-    "Keep exporting": "書き出しを続ける"
+    "Keep exporting": "書き出しを続ける",
+    "Professional compression": "プロ圧縮",
+    "High quality": "高画質",
+    "Balanced": "バランス",
+    "Very small file": "最小サイズ",
+    "Target size": "目標サイズ",
+    "Under %d MB": "%d MB以下",
+    "This size is very small for this length: quality will drop a lot": "この長さには小さすぎます：画質が大きく下がります",
+    "Suggested for this video: %s": "この動画のおすすめ: %s"
   }
 }
