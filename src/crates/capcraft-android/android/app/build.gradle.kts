@@ -62,7 +62,20 @@ val sherpaLibDir: String =
     providers.environmentVariable("SHERPA_ONNX_LIB_DIR").orNull
         ?: File(cargoWorkspaceDir, "vendor/sherpa-onnx/jniLibs/arm64-v8a").absolutePath
 
-/** Builds `libcapcraft_android.so` (release profile) for each ABI with cargo-ndk. */
+/**
+ * A fast test build: Rust builds with the `fast` profile (opt-level 3, no LTO, parallel
+ * codegen) and R8/resource shrinking are skipped. Same applicationId and signing as a release
+ * dry run, so it installs over it. On by default for a manual CI run
+ * (GITHUB_EVENT_NAME=workflow_dispatch) so test APKs are quick; tag releases (push) and local
+ * builds stay full. `-Pcapcraft.fastBuild=true/false` overrides either way.
+ */
+val fastBuild: Boolean = when (providers.gradleProperty("capcraft.fastBuild").orNull) {
+    "true" -> true
+    "false" -> false
+    else -> providers.environmentVariable("GITHUB_EVENT_NAME").orNull == "workflow_dispatch"
+}
+
+/** Builds `libcapcraft_android.so` (release profile, or `fast` for test builds) for each ABI. */
 abstract class CargoNdkBuild : DefaultTask() {
     @get:Inject abstract val execOperations: ExecOperations
     @get:Input abstract val cargo: Property<String>
@@ -71,6 +84,7 @@ abstract class CargoNdkBuild : DefaultTask() {
     @get:Input abstract val abis: ListProperty<String>
     @get:Input abstract val apiLevel: Property<Int>
     @get:Input abstract val runtimeLibs: Property<String>
+    @get:Input abstract val fastProfile: Property<Boolean>
     @get:OutputDirectory abstract val outputDir: DirectoryProperty
 
     @TaskAction
@@ -93,9 +107,11 @@ abstract class CargoNdkBuild : DefaultTask() {
             workingDir(workspaceDir.get())
             environment("ANDROID_NDK_HOME", ndkDir.get())
             environment("CARGO_ENCODED_RUSTFLAGS", (remap + envFlags).joinToString("\u001f"))
+            val profile = if (fastProfile.get()) listOf("--profile", "fast") else listOf("--release")
             commandLine(
                 listOf(cargo.get(), "ndk") + targets +
-                    listOf("--platform", apiLevel.get().toString(), "-o", out, "build", "--release", "-p", "capcraft-android", "--lib"),
+                    listOf("--platform", apiLevel.get().toString(), "-o", out, "build") + profile +
+                    listOf("-p", "capcraft-android", "--lib"),
             )
         }
         // cargo-ndk copies every shared library cargo left behind; the app ships its own library
@@ -288,8 +304,8 @@ android {
             applicationIdSuffix = ".debug"
         }
         release {
-            isMinifyEnabled = true
-            isShrinkResources = true
+            isMinifyEnabled = !fastBuild
+            isShrinkResources = !fastBuild
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = if (unsignedRelease) null else signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
             // reproducible builds: no record of the checkout in the APK
@@ -326,6 +342,7 @@ androidComponents {
             abis.set(rustAbis)
             apiLevel.set(minApi)
             runtimeLibs.set(sherpaLibDir)
+            fastProfile.set(fastBuild)
             // cargo knows what changed
             outputs.upToDateWhen { false }
         }
