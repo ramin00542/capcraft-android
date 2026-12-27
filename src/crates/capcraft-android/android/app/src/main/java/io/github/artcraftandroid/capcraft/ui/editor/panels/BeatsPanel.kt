@@ -114,6 +114,21 @@ fun BeatsPanel(vm: EditorViewModel) {
                 )
             }
         }
+        Spacer(Modifier.height(16.dp))
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            Row(
+                Modifier.clip(RoundedCornerShape(4.dp))
+                    .background(if (marks.isNotEmpty()) Palette.Accent else Color(0xFF5A5A5A))
+                    .clickable(enabled = marks.isNotEmpty()) { vm.cutOnBeats(clip) }
+                    .padding(horizontal = 14.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    tr("Cut on beats"),
+                    style = Type.Body.copy(color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold),
+                )
+            }
+        }
         Spacer(Modifier.height(30.dp))
         Row(Modifier.fillMaxWidth().padding(end = 20.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.width(118.dp), horizontalAlignment = Alignment.CenterHorizontally) {

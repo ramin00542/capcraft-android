@@ -937,6 +937,31 @@ impl MobileSession {
         }])
     }
 
+    /// Splits one clip at every time in `times_us` inside it, as one undo
+    /// step. Latest first: the head keeps the clip id, so each earlier
+    /// cut still lands inside it.
+    pub fn split_at_many(
+        &self,
+        clip_id: String,
+        times_us: Vec<i64>,
+    ) -> Result<TimelineView, MobileError> {
+        let mut times: Vec<i64> = times_us;
+        times.sort_unstable();
+        times.dedup();
+        let commands = times
+            .into_iter()
+            .rev()
+            .map(|at| Command::SplitClips {
+                clip_ids: vec![clip_id.clone()],
+                time: seconds(at),
+            })
+            .collect::<Vec<_>>();
+        if commands.is_empty() {
+            return Err(MobileError::Failed("No beats inside the clip.".to_owned()));
+        }
+        self.run(commands)
+    }
+
     /// Takes `start_us..end_us` out of the main track and closes the gap
     /// behind it: the clips across either end are split there and the pieces
     /// between removed, as one undo step. The transcript's delete.

@@ -460,6 +460,9 @@
     "Trim start to playhead": "قص البداية حتى رأس التشغيل",
     "Trim end to playhead": "قص النهاية حتى رأس التشغيل",
     "The playhead is already at that edge": "رأس التشغيل عند تلك الحافة بالفعل",
-    "Move the playhead inside the clip to trim it": "حرّك رأس التشغيل داخل المقطع لقصه"
+    "Move the playhead inside the clip to trim it": "حرّك رأس التشغيل داخل المقطع لقصه",
+    "Cut on beats": "القطع على الإيقاع",
+    "No beats inside the clip": "لا إيقاع داخل المقطع",
+    "Cut on beats - Undo brings it back": "تم القطع على الإيقاع؛ التراجع يعيده"
   }
 }
