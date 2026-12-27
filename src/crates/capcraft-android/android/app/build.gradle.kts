@@ -106,6 +106,9 @@ abstract class CargoNdkBuild : DefaultTask() {
         execOperations.exec {
             workingDir(workspaceDir.get())
             environment("ANDROID_NDK_HOME", ndkDir.get())
+            // cap parallel rustc: opt-level 3 codegen units plus the Gradle JVM
+            // otherwise exhaust the 16 GB CI runner during a fast build
+            environment("CARGO_BUILD_JOBS", "3")
             environment("CARGO_ENCODED_RUSTFLAGS", (remap + envFlags).joinToString("\u001f"))
             val profile = if (fastProfile.get()) listOf("--profile", "fast") else listOf("--release")
             commandLine(
