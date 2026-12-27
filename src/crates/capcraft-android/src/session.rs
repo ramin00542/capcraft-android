@@ -119,6 +119,29 @@ pub struct MediaInfo {
     pub has_audio: bool,
 }
 
+/// A bin item whose file is not on disk any more, for the repair list.
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct MissingMediaView {
+    /// The bin id ("m3").
+    pub id: String,
+    /// Display name in the bin.
+    pub name: String,
+    /// The path that no longer exists; its last part is the file's name,
+    /// which is what a same-name search matches on.
+    pub path: String,
+    /// "video", "audio" or "image": what a replacement must be.
+    pub kind: String,
+}
+
+/// One repair: the bin item [id] now lives at [path].
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct RelinkPair {
+    /// The bin id.
+    pub id: String,
+    /// The replacement file, already copied into the project.
+    pub path: String,
+}
+
 /// The engine session for one open project.
 #[derive(uniffi::Object)]
 pub struct MobileSession {
@@ -570,6 +593,82 @@ impl MobileSession {
     pub fn import_sound(&self, path: String) -> Result<MediaInfo, MobileError> {
         let item = sound_only(&concat_host::media::probe(&path)?)?;
         self.add_to_bin(path, item)
+    }
+
+    /// The bin items whose files are missing, for the repair banner shown
+    /// when a project opens. Template slots waiting for a file (a blank
+    /// path) are not missing; they are not the user's to repair.
+    pub fn missing_media(&self) -> Vec<MissingMediaView> {
+        let state = self.lock();
+        let project = state.session.project();
+        project
+            .missing_media()
+            .into_iter()
+            .filter(|missing| !missing.path.is_empty())
+            .map(|missing| {
+                let kind = project
+                    .media_by_id(&missing.id)
+                    .map(|item| match item.kind {
+                        MediaKind::Video => "video",
+                        MediaKind::Audio => "audio",
+                        MediaKind::Image => "image",
+                    })
+                    .unwrap_or("video");
+                MissingMediaView {
+                    id: missing.id,
+                    name: missing.name,
+                    path: missing.path,
+                    kind: kind.to_owned(),
+                }
+            })
+            .collect()
+    }
+
+    /// Points missing bin items at their replacement files, as one undo
+    /// step. Every replacement is probed first and must be the kind of
+    /// media the item is (a sound item takes any file with sound, as a
+    /// video brought in for its sound is stored that way); if any pair is
+    /// wrong, none is applied.
+    pub fn relink_media(&self, pairs: Vec<RelinkPair>) -> Result<TimelineView, MobileError> {
+        if pairs.is_empty() {
+            return Ok(self.view());
+        }
+        {
+            let state = self.lock();
+            let project = state.session.project();
+            for pair in &pairs {
+                let item = project.media_by_id(&pair.id).ok_or_else(|| {
+                    MobileError::Failed("That file is not in this project.".to_owned())
+                })?;
+                if !std::path::Path::new(&pair.path).is_file() {
+                    return Err(MobileError::Failed(
+                        "The replacement file could not be read.".to_owned(),
+                    ));
+                }
+                let summary = concat_host::media::probe(&pair.path).map_err(|_| {
+                    MobileError::Failed("The replacement file could not be read.".to_owned())
+                })?;
+                let fits = match item.kind {
+                    MediaKind::Video => summary.kind == MediaKind::Video,
+                    MediaKind::Image => summary.kind == MediaKind::Image,
+                    MediaKind::Audio => summary.audio.is_some(),
+                };
+                if !fits {
+                    return Err(MobileError::Failed(
+                        "That file is not the same kind of media.".to_owned(),
+                    ));
+                }
+            }
+        }
+        self.run(
+            pairs
+                .into_iter()
+                .map(|pair| Command::UpdateMediaPath {
+                    media_id: pair.id,
+                    new_path: pair.path,
+                })
+                .collect(),
+        )
     }
 
     /// Puts bin items on the main track, one after another, at the clip

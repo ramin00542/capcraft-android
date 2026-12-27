@@ -129,6 +129,7 @@ pub(crate) fn name_of(commands: &[Command]) -> String {
         "trimClip" => "Trim",
         "splitClips" => "Split",
         "replaceClipMedia" => "Replace",
+        "updateMediaPath" => "Relink",
         "setClipEnhanced" => "Enhance",
         "freezeFrame" => "Freeze",
         "mergeClips" => "Merge",

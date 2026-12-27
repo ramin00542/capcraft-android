@@ -2058,3 +2058,47 @@ fn a_look_is_pasted_without_the_clips_own_placing() {
         let _ = std::fs::remove_file(file);
     }
 }
+
+#[test]
+fn missing_media_is_listed_and_relinked() {
+    use crate::session::RelinkPair;
+    start();
+    let Some(source) = media("cc-a-bars-16x9.mp4") else {
+        return;
+    };
+    let made = create_project("Relink".to_owned(), 1080, 1920, 30).expect("made");
+    let session = MobileSession::open(made.path.clone()).expect("opens");
+    // the project's own copy, so deleting it makes the media missing
+    let copy = std::path::Path::new(&made.path)
+        .join("media")
+        .join("gone.mp4");
+    std::fs::create_dir_all(copy.parent().expect("media folder")).expect("media folder");
+    std::fs::copy(&source, &copy).expect("copied in");
+    let id = session
+        .import(copy.to_string_lossy().into_owned())
+        .expect("imports")
+        .id;
+    session.add_to_main(vec![id.clone()], 0).expect("placed");
+    assert!(session.missing_media().is_empty());
+    std::fs::remove_file(&copy).expect("the file goes missing");
+    let missing = session.missing_media();
+    assert_eq!(missing.len(), 1);
+    assert_eq!(missing[0].id, id);
+    assert_eq!(missing[0].kind, "video");
+    // a replacement that is not there is refused, and nothing changes
+    assert!(
+        session
+            .relink_media(vec![RelinkPair {
+                id: id.clone(),
+                path: copy.to_string_lossy().into_owned(),
+            }])
+            .is_err()
+    );
+    assert_eq!(session.missing_media().len(), 1);
+    // the same file found again repairs it in one step
+    session
+        .relink_media(vec![RelinkPair { id, path: source }])
+        .expect("relinked");
+    assert!(session.missing_media().is_empty());
+    delete_project(made.path).expect("deleted");
+}

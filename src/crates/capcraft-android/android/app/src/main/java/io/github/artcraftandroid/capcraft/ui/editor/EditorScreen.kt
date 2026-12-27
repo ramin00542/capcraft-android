@@ -7,6 +7,8 @@ import android.graphics.Bitmap
 import android.net.Uri
 import android.os.SystemClock
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -20,11 +22,13 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
@@ -59,6 +63,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import io.github.artcraftandroid.capcraft.core.MissingMediaView
 import io.github.artcraftandroid.capcraft.core.Motion
 import io.github.artcraftandroid.capcraft.engine.Media
 import io.github.artcraftandroid.capcraft.engine.Threads
@@ -74,6 +79,7 @@ import io.github.artcraftandroid.capcraft.ui.editor.panels.PanelHost
 import io.github.artcraftandroid.capcraft.ui.editor.panels.ratioLabel
 import io.github.artcraftandroid.capcraft.ui.export.ExportScreen
 import io.github.artcraftandroid.capcraft.ui.i18n.tr
+import io.github.artcraftandroid.capcraft.ui.i18n.trf
 import java.util.concurrent.ConcurrentLinkedDeque
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -99,6 +105,18 @@ fun EditorScreen(path: String, incoming: List<Uri>, then: String? = null, close:
     val vm: EditorViewModel = viewModel(viewModelStoreOwner = storeOwner, key = path, factory = EditorViewModel.Factory(app, path))
     val scope = rememberCoroutineScope()
     var exporting by remember { mutableStateOf(false) }
+    /** The missing file being found, while the system picker is up. */
+    var relinking by remember { mutableStateOf<MissingMediaView?>(null) }
+    /** The missing-files banner was waved away for this visit. */
+    var missingDismissed by remember { mutableStateOf(false) }
+    val findOne = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        val item = relinking
+        relinking = null
+        if (uri != null && item != null) vm.relink(listOf(item.id to uri))
+    }
+    val findMany = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        if (uris.isNotEmpty()) vm.relinkByName(uris)
+    }
     LaunchedEffect(Unit) { vm.open(incoming, then) }
     // the picker marks what this project holds already
     androidx.compose.runtime.DisposableEffect(path) {
@@ -193,6 +211,26 @@ fun EditorScreen(path: String, incoming: List<Uri>, then: String? = null, close:
     Box(Modifier.fillMaxSize().background(Palette.EditorTop)) {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
             TopBar(vm = vm, onClose = ::leave, onExport = ::export)
+            if (vm.missingMedia.isNotEmpty() && !missingDismissed && !exporting) {
+                Row(
+                    Modifier.fillMaxWidth().background(Color(0xFF3A2415)).padding(start = 14.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        trf("%d files are missing", vm.missingMedia.size),
+                        style = Type.BodyStrong.copy(color = Color(0xFFFFC46B)),
+                        modifier = Modifier.weight(1f),
+                    )
+                    Box(
+                        Modifier.clip(RoundedCornerShape(6.dp)).background(Palette.Accent)
+                            .clickable { vm.relinkSheet = true }.padding(horizontal = 14.dp, vertical = 7.dp),
+                    ) { Text(tr("Repair"), style = Type.BodyStrong.copy(color = Palette.OnAccent)) }
+                    Box(
+                        Modifier.minimumInteractiveComponentSize().size(40.dp).clickable { missingDismissed = true },
+                        contentAlignment = Alignment.Center,
+                    ) { Glyph(LucideIcons.X, Palette.TextSecondary, size = 20.dp, description = "Dismiss") }
+                }
+            }
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
                 // the preview and the timeline share what the bars leave, about 60:40
                 val free = maxHeight - EditorMetrics.PlayBarHeight
@@ -223,6 +261,23 @@ fun EditorScreen(path: String, incoming: List<Uri>, then: String? = null, close:
         if (vm.fullscreen) FullscreenPreview(vm)
         if (vm.exportSheet) ExportSheet(vm, onExport = ::export)
         if (vm.editingCover) CoverEditor(vm, onClose = { vm.editingCover = false })
+        if (vm.relinkSheet) {
+            MissingMediaSheet(
+                vm = vm,
+                onClose = { vm.relinkSheet = false },
+                onFindOne = { item ->
+                    relinking = item
+                    findOne.launch(
+                        when (item.kind) {
+                            "image" -> arrayOf("image/*")
+                            "audio" -> arrayOf("audio/*", "video/*")
+                            else -> arrayOf("video/*")
+                        },
+                    )
+                },
+                onFindAll = { findMany.launch(arrayOf("video/*", "image/*", "audio/*")) },
+            )
+        }
         vm.busy?.let { Busy(it) }
         if (exporting) {
             ExportScreen(vm, onClose = { exporting = false }, onHome = { exporting = false; leave() })
@@ -691,6 +746,67 @@ private fun Scrubber(vm: EditorViewModel) {
         drawLine(Color.White, Offset(r, cy), Offset(x, cy), 1.5.dp.toPx())
         drawCircle(Palette.Black, r - 1.dp.toPx(), Offset(x, cy))
         drawCircle(Color.White, r - 1.dp.toPx(), Offset(x, cy), style = androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx()))
+    }
+}
+
+@Composable
+/** The missing files, one row each, and the same-name search over them all. */
+private fun MissingMediaSheet(
+    vm: EditorViewModel,
+    onClose: () -> Unit,
+    onFindOne: (MissingMediaView) -> Unit,
+    onFindAll: () -> Unit,
+) {
+    BackHandler(onBack = onClose)
+    Box(
+        Modifier.fillMaxSize().background(Color(0x88000000)).clickable(onClick = onClose),
+        contentAlignment = Alignment.BottomCenter,
+    ) {
+        Column(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
+                .background(Palette.Panel).navigationBarsPadding().padding(bottom = 16.dp)
+                .clickable(enabled = false) {},
+        ) {
+            Row(
+                Modifier.fillMaxWidth().padding(start = 18.dp, end = 8.dp, top = 14.dp, bottom = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(tr("Missing files"), style = Type.Title, modifier = Modifier.weight(1f))
+                Box(
+                    Modifier.minimumInteractiveComponentSize().size(40.dp).clickable(onClick = onClose),
+                    contentAlignment = Alignment.Center,
+                ) { Glyph(LucideIcons.X, Palette.TextSecondary, size = 22.dp, description = "Close") }
+            }
+            Text(
+                tr("These files moved or were deleted. Find each one again, or pick the folder they moved to and every file with a matching name is repaired at once."),
+                style = Type.Small,
+                modifier = Modifier.padding(horizontal = 18.dp, vertical = 4.dp),
+            )
+            Box(
+                Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 10.dp)
+                    .clip(RoundedCornerShape(8.dp)).background(Palette.Accent)
+                    .clickable(onClick = onFindAll).padding(vertical = 12.dp),
+                contentAlignment = Alignment.Center,
+            ) { Text(tr("Find all by name"), style = Type.BodyStrong.copy(color = Palette.OnAccent)) }
+            Column(Modifier.fillMaxWidth().heightIn(max = 320.dp).verticalScroll(rememberScrollState())) {
+                vm.missingMedia.forEach { item ->
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(item.name.ifBlank { item.path.substringAfterLast('/') }, style = Type.Body, maxLines = 1)
+                            Text(item.path.substringAfterLast('/'), style = Type.Tiny, maxLines = 1)
+                        }
+                        Spacer(Modifier.width(10.dp))
+                        Box(
+                            Modifier.clip(RoundedCornerShape(6.dp)).background(Palette.CardPressed)
+                                .clickable { onFindOne(item) }.padding(horizontal = 14.dp, vertical = 8.dp),
+                        ) { Text(tr("Find file"), style = Type.BodyStrong) }
+                    }
+                }
+            }
+        }
     }
 }
 
