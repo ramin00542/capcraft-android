@@ -226,6 +226,7 @@ class EditorViewModel(app: Application, val path: String) : AndroidViewModel(app
                 incoming.isEmpty() -> {}
                 then == "collage" -> startCollage(incoming)
                 then == "autocut" -> startAutoCut(incoming)
+                then?.startsWith("starter:") == true -> startStarter(then.removePrefix("starter:"), incoming)
                 else -> addToMain(incoming, atEnd = true) { openTool(then) }
             }
         }
@@ -308,6 +309,80 @@ class EditorViewModel(app: Application, val path: String) : AndroidViewModel(app
                         )
                     }
                     if (batch.length() > 0) view = s.applyBatch(batch.toString())
+                    view
+                }
+            }
+            busy = null
+            result.onSuccess { v ->
+                timeline = v
+                scheduleSave()
+                message = "Your video is ready - change anything you like"
+            }.onFailure { fail(it) }
+        }
+    }
+
+    /**
+     * A Persian starter template: the picked media cut to the template's rhythm on a 9:16 canvas,
+     * transitions between clips and Vazirmatn titles at the start (and end). Everything stays
+     * editable; this only builds the first cut.
+     */
+    private fun startStarter(kind: String, uris: List<Uri>) {
+        val s = session ?: return
+        viewModelScope.launch {
+            busy = "Making your video"
+            val result = withContext(Threads.commands) {
+                runCatching {
+                    val ids = uris.take(12).map { uri -> s.import(Media.importUri(getApplication(), path, uri).absolutePath).id }
+                    var view = s.addToMain(ids, 0L)
+                    view = s.setCanvas(1080u, 1920u)
+                    val order = view.rows.first { it.kind == RowKind.MAIN }.clips.map { it.id }
+                    order.forEachIndexed { i, id ->
+                        val clip = view.rows.flatMap { it.clips }.firstOrNull { it.id == id } ?: return@forEachIndexed
+                        val wanted = when (kind) {
+                            "family" -> 3_000_000L
+                            "shop" -> 2_000_000L
+                            else -> if (i % 2 == 0) 2_000_000L else 1_600_000L
+                        }
+                        val spare = clip.durationUs - wanted
+                        if (spare > 100_000L) {
+                            if (clip.kind != "image") view = s.trim(id, true, spare / 2)
+                            val now = view.rows.flatMap { it.clips }.firstOrNull { it.id == id } ?: return@forEachIndexed
+                            if (now.durationUs > wanted) view = s.trim(id, false, -(now.durationUs - wanted))
+                        }
+                    }
+                    val looks = when (kind) {
+                        "family" -> listOf("concat.dissolve", "capcraft.fade-white")
+                        "shop" -> listOf("concat.slide", "concat.push", "concat.dissolve")
+                        else -> listOf("concat.zoom-transition", "concat.dissolve", "concat.slide", "capcraft.fade-white")
+                    }
+                    val batch = org.json.JSONArray()
+                    view.rows.first { it.kind == RowKind.MAIN }.clips.drop(1).forEachIndexed { i, c ->
+                        batch.put(
+                            JSONObject().put("op", "updateClip").put("clipId", c.id)
+                                .put("patch", JSONObject().put("transitionIn", JSONObject().put("id", looks[i % looks.size]).put("duration", 0.4))),
+                        )
+                    }
+                    if (batch.length() > 0) view = s.applyBatch(batch.toString())
+                    val total = view.rows.first { it.kind == RowKind.MAIN }.clips.sumOf { it.durationUs }
+                    fun title(words: String, at: Long, plate: String, color: String = "#ffffff") {
+                        if (total <= 0L) return
+                        val style = JSONObject()
+                            .put("content", words).put("fontFamily", "Vazirmatn").put("fontWeight", 700)
+                            .put("fontSize", 0.065).put("color", color).put("background", plate)
+                            .put("shadow", true).put("align", "center")
+                        view = s.addText(at.coerceIn(0L, maxOf(0L, total - 500_000L)), minOf(2_500_000L, total), style.toString())
+                    }
+                    when (kind) {
+                        "family" -> {
+                            title("خانواده‌ی عزیزم", 0L, "")
+                            if (total > 4_000_000L) title("خاطره‌های قشنگ", total - 2_500_000L, "")
+                        }
+                        "shop" -> {
+                            title("فروش ویژه", 0L, "#e53935")
+                            if (total > 4_000_000L) title("برای سفارش پیام بده", total - 2_500_000L, "#ffd600", "#111111")
+                        }
+                        else -> title("ادامه بده، می‌رسی", 0L, "")
+                    }
                     view
                 }
             }

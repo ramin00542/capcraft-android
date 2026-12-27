@@ -205,6 +205,14 @@ private val SHORTCUTS = listOf(
     Shortcut("audiotools", "Audio tools", LucideIcons.AudioLines, tint = Color(0xFF8B7CF2)),
 )
 
+/** A Persian starter project: pick media and the editor builds the first cut. */
+private class StarterTemplate(val id: String, val label: String, val tint: Color)
+private val STARTERS = listOf(
+    StarterTemplate("reels", "Persian Reels", Color(0xFFE36BBF)),
+    StarterTemplate("family", "Family memories", Color(0xFF2FBF71)),
+    StarterTemplate("shop", "Shop video", Color(0xFFF2A93B)),
+)
+
 /** Photo tools' list: each a tool, with what it does in a line. */
 private val PHOTO_TOOLS = listOf(
     Triple("collage", "Collage", "Lay two to nine photos or videos out together."),
@@ -293,13 +301,13 @@ fun HomeScreen(
     /** The tool the next picked media is for (a shortcut), or null for a plain new project. */
     var tool by remember { mutableStateOf<String?>(null) }
 
-    fun startProject(uris: List<Uri>, then: String?) {
+    fun startProject(uris: List<Uri>, then: String?, name: String? = null) {
         if (uris.isEmpty()) return
         scope.launch {
             runCatching {
                 withContext(Threads.commands) {
                     val existing = projects ?: runCatching { listProjects() }.getOrDefault(emptyList())
-                    createProject(newProjectName(existing), 1080u, 1920u, 30u)
+                    createProject(name ?: newProjectName(existing), 1080u, 1920u, 30u)
                 }
             }.onSuccess { edit(it.path, uris, then) }
                 .onFailure { message = it.userMessage }
@@ -445,6 +453,13 @@ fun HomeScreen(
                             }
                         },
                         onOpen = { edit(it.path, emptyList(), null) },
+                        onStarter = { starter ->
+                            io.github.artcraftandroid.capcraft.ui.common.MediaPick.open(
+                                io.github.artcraftandroid.capcraft.ui.common.MediaKinds.BOTH,
+                                multiple = true,
+                                onCancel = {},
+                            ) { uris -> startProject(uris, "starter:" + starter.id, tr(starter.label)) }
+                        },
                         onAllProjects = { tab = 1 },
                         onSearch = { tab = 1; searching = true },
                     )
@@ -627,6 +642,7 @@ private fun EditTab(
     onCaptions: () -> Unit,
     onShortcut: (Shortcut) -> Unit,
     onOpen: (ProjectSummary) -> Unit,
+    onStarter: (StarterTemplate) -> Unit,
     onAllProjects: () -> Unit,
     onSearch: () -> Unit,
 ) {
@@ -682,6 +698,22 @@ private fun EditTab(
             }
             Spacer(Modifier.height(12.dp))
         }
+        Text(tr("Starter templates"), style = ink(16f, FontWeight.Bold), modifier = Modifier.padding(horizontal = 16.dp))
+        Spacer(Modifier.height(8.dp))
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            STARTERS.forEach { starter ->
+                Column(
+                    Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(starter.tint.copy(alpha = 0.16f))
+                        .clickable { onStarter(starter) }.padding(vertical = 14.dp, horizontal = 8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Glyph(LucideIcons.LayoutTemplate, starter.tint, size = 26.dp)
+                    Spacer(Modifier.height(8.dp))
+                    Text(tr(starter.label), style = ink(13f, FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+        }
+        Spacer(Modifier.height(16.dp))
         SHORTCUTS.chunked(3).forEach { row ->
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
                 row.forEach { s ->
