@@ -996,6 +996,20 @@ private fun DrawScope.drawClip(
             }
         }
     }
+    // a colour strip along the top: the layer's kind is known at a glance in a busy timeline
+    val strip = when {
+        clip.kind == "audio" -> Palette.AudioWave
+        clip.id in vm.captions -> Palette.CaptionClip
+        clip.kind == "text" || clip.kind == "shape" -> Palette.TextClip
+        kind == RowKind.FILTER -> Palette.FilterClip
+        kind == RowKind.EFFECT -> Palette.EffectClip
+        kind == RowKind.TEXT -> Palette.StickerClip
+        kind == RowKind.OVERLAY -> Color(0xFF5C9CF0)
+        else -> Palette.Accent
+    }
+    clipRectRounded(inner, radius) {
+        drawRect(strip, inner.topLeft, Size(inner.width, 3 * dp))
+    }
     if (clip.speed != 1.0 && (clip.kind == "video" || clip.kind == "audio")) {
         val chip = measurer.measure("%.1fx".format(clip.speed), TextStyle(color = Color.White, fontSize = 9.sp))
         drawRoundRect(Color(0x99000000), Offset(inner.left + 3 * dp, inner.bottom - chip.size.height - 4 * dp), Size(chip.size.width + 6f * dp, chip.size.height + 2f * dp), CornerRadius(3 * dp))
@@ -1135,10 +1149,11 @@ private fun DrawScope.drawWave(vm: EditorViewModel, clip: ClipView, r: Rect, lay
     val wave = Thumbs.wave(clip.path, vm.path, from, to, quant) ?: return
     val w = r.width / wave.size
     val mid = r.top + r.height / 2
+    drawLine(Palette.AudioWave.copy(alpha = 0.35f), Offset(r.left, mid), Offset(r.right, mid), 1 * dp)
     for (i in wave.indices) {
         val x = r.left + i * w
         if (x < -w || x > layout.width) continue
-        val h = (wave[i] * (r.height - 6 * dp) * (clip.volume.toFloat().coerceIn(0f, 2f) / 2f + 0.5f)).coerceAtLeast(1 * dp)
+        val h = (wave[i] * (r.height - 8 * dp) * (clip.volume.toFloat().coerceIn(0f, 2f) / 2f + 0.5f)).coerceAtLeast(2 * dp)
         drawRect(Palette.AudioWave, Offset(x, mid - h / 2), Size(max(1f, w * 0.6f), h))
     }
 }

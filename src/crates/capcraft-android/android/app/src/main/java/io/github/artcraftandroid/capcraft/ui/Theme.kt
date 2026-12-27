@@ -66,10 +66,10 @@ object Palette {
     val EffectClip = Color(0xFF7E61EE)
     val FilterClip = Color(0xFFE36BBF)
     val StickerClip = Color(0xFFDCB108)
-    val AudioClip = Color(0xFF2A5256)
+    val AudioClip = Color(0xFF14424A)
     /** Beat marks on sound clips. */
     val Beat = Color(0xFFFFD60A)
-    val AudioWave = Color(0xFF00B2C2)
+    val AudioWave = Color(0xFF2FD4E8)
     val OverlayClip = Color(0xFF2B2B2B)
     val Danger = Color(0xFFFF4D4F)
 }
