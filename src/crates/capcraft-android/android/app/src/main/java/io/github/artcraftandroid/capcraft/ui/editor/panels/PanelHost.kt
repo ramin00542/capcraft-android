@@ -825,7 +825,7 @@ private fun VolumePanel(vm: EditorViewModel) {
 
     // a sound's volume has its title below and only the noise switch, as the reference's has
     val sound = clip.kind == "audio"
-    PanelFrame("Volume", vm, height = if (sound) 200.dp else if (clip.audible) 280.dp else 170.dp, titleOnTop = !sound) {
+    PanelFrame("Volume", vm, height = if (sound) 320.dp else if (clip.audible) 400.dp else 170.dp, titleOnTop = !sound) {
         Spacer(Modifier.height(18.dp))
         Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalAlignment = Alignment.Bottom) {
             Text("0", style = Type.Body.copy(color = Palette.TextSecondary), modifier = Modifier.padding(bottom = 6.dp))
@@ -855,6 +855,36 @@ private fun VolumePanel(vm: EditorViewModel) {
                 CLEANERS.forEachIndexed { i, (id, label, about) ->
                     if (i > 0) Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(1.dp).background(Palette.Card))
                     SwitchRow(label, about, id in chain) { toggle(id) }
+                }
+                Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(1.dp).background(Palette.Card))
+                // loudness presets for every clip with sound: social, podcast, broadcast
+                Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp)) {
+                    Text(tr("Loudness preset"), style = Type.Body.copy(fontSize = 15.sp, color = Palette.DockText))
+                    Spacer(Modifier.height(2.dp))
+                    Text(tr("Brings every clip with sound to one loudness."), style = Type.Small.copy(fontSize = 13.sp))
+                    Spacer(Modifier.height(10.dp))
+                    Row(Modifier.fillMaxWidth()) {
+                        listOf(-14.0 to "-14", -16.0 to "-16", -23.0 to "-23").forEachIndexed { i, (target, label) ->
+                            if (i > 0) Spacer(Modifier.width(8.dp))
+                            Box(
+                                Modifier.weight(1f).clip(RoundedCornerShape(8.dp)).background(Palette.Card)
+                                    .clickable { vm.edit { setLoudnessPreset(target, true) } }
+                                    .padding(vertical = 10.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text("$label LUFS", style = Type.Small.copy(color = Palette.DockText, fontSize = 13.sp))
+                            }
+                        }
+                        Spacer(Modifier.width(8.dp))
+                        Box(
+                            Modifier.weight(1f).clip(RoundedCornerShape(8.dp)).background(Palette.Card)
+                                .clickable { vm.edit { setLoudnessPreset(-14.0, false) } }
+                                .padding(vertical = 10.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(tr("Off"), style = Type.Small.copy(color = Palette.DockText, fontSize = 13.sp))
+                        }
+                    }
                 }
                 if (sound) {
                     Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(1.dp).background(Palette.Card))

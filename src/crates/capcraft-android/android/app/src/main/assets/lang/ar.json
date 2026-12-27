@@ -465,6 +465,8 @@
     "No beats inside the clip": "لا إيقاع داخل المقطع",
     "Cut on beats - Undo brings it back": "تم القطع على الإيقاع؛ التراجع يعيده",
     "Export SRT": "تصدير SRT",
-    "Export VTT": "تصدير VTT"
+    "Export VTT": "تصدير VTT",
+    "Loudness preset": "إعداد جهارة الصوت",
+    "Brings every clip with sound to one loudness.": "يجلب كل مقطع بصوت إلى جهارة واحدة."
   }
 }

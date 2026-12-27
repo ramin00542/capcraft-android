@@ -465,6 +465,8 @@
     "No beats inside the clip": "クリップ内にビートがありません",
     "Cut on beats - Undo brings it back": "ビートでカットしました。取り消しで戻ります",
     "Export SRT": "SRT書き出し",
-    "Export VTT": "VTT書き出し"
+    "Export VTT": "VTT書き出し",
+    "Loudness preset": "ラウドネスプリセット",
+    "Brings every clip with sound to one loudness.": "音のあるすべてのクリップを同じラウドネスにします。"
   }
 }

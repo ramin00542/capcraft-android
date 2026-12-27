@@ -123,6 +123,63 @@ impl MobileSession {
         } else {
             None
         };
+        self.apply_loudness(sounding, target)
+    }
+
+    /// Sets every clip with sound to a loudness preset (`target` LUFS,
+    /// e.g. -14 for social, -16 for podcasts, -23 for broadcast), or
+    /// takes the adjustment off every clip (`on` false). One undo step.
+    pub fn set_loudness_preset(
+        &self,
+        target: f64,
+        on: bool,
+    ) -> Result<TimelineView, MobileError> {
+        let sounding = self.with_session(|session| {
+            let project = session.project();
+            let timeline = project.active();
+            Ok(timeline
+                .clips
+                .iter()
+                .filter(|other| {
+                    other.muted != Some(true)
+                        && match other.kind {
+                            ClipKind::Audio => true,
+                            ClipKind::Video => project
+                                .media
+                                .iter()
+                                .find(|item| item.id == other.media_id)
+                                .is_some_and(|item| {
+                                    item.has_audio && !matches!(item.kind, MediaKind::Image)
+                                }),
+                            _ => false,
+                        }
+                })
+                .map(|other| {
+                    let chain =
+                        serde_json::to_value(&other.filters).unwrap_or(Value::Array(Vec::new()));
+                    (
+                        other.id.clone(),
+                        chain.as_array().cloned().unwrap_or_default(),
+                    )
+                })
+                .collect::<Vec<_>>())
+        })?;
+        if sounding.is_empty() {
+            return Err(MobileError::Failed(
+                "No clip with sound.".to_owned(),
+            ));
+        }
+        let target = on.then(|| target.clamp(QUIETEST, LOUDEST).round());
+        self.apply_loudness(sounding, target)
+    }
+}
+
+impl MobileSession {
+    fn apply_loudness(
+        &self,
+        sounding: Vec<(String, Vec<Value>)>,
+        target: Option<f64>,
+    ) -> Result<TimelineView, MobileError> {
         let mut commands = Vec::new();
         for (id, chain) in sounding {
             let mut next: Vec<Value> = chain
