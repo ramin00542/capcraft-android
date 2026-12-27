@@ -406,6 +406,10 @@
     "Preview proxies": "プレビュー用プロキシ",
     "Clear preview proxies? Playback may lag until they are made again; projects are kept.": "プレビュー用プロキシを消去しますか？再作成まで再生が重くなる場合があります。プロジェクトは残ります。",
     "Not enough free space for this export": "この書き出しには空き容量が足りません",
-    "4K 60fps": "4K 60fps"
+    "4K 60fps": "4K 60fps",
+    "Lower under speech": "声の下で下げる",
+    "Quiets this clip while captions or the main video play.": "字幕やメイン動画の再生中、このクリップを静かにします。",
+    "Music lowered under speech": "音楽を声の下に下げました",
+    "No speech found to lower under": "下げる対象の声が見つかりません"
   }
 }

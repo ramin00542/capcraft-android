@@ -406,6 +406,10 @@
     "Preview proxies": "نسخ المعاينة",
     "Clear preview proxies? Playback may lag until they are made again; projects are kept.": "حذف نسخ المعاينة؟ قد يتقطع التشغيل حتى تُصنع من جديد؛ المشاريع تبقى.",
     "Not enough free space for this export": "لا توجد مساحة حرة كافية لهذا التصدير",
-    "4K 60fps": "4K 60fps"
+    "4K 60fps": "4K 60fps",
+    "Lower under speech": "الخفض تحت الكلام",
+    "Quiets this clip while captions or the main video play.": "يُهدئ هذا المقطع أثناء تشغيل الترجمة أو الفيديو الرئيسي.",
+    "Music lowered under speech": "تم خفض الموسيقى تحت الكلام",
+    "No speech found to lower under": "لم يتم العثور على كلام للخفض تحته"
   }
 }

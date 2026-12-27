@@ -406,6 +406,10 @@
     "Preview proxies": "Preview proxies",
     "Clear preview proxies? Playback may lag until they are made again; projects are kept.": "Clear preview proxies? Playback may lag until they are made again; projects are kept.",
     "Not enough free space for this export": "Not enough free space for this export",
-    "4K 60fps": "4K 60fps"
+    "4K 60fps": "4K 60fps",
+    "Lower under speech": "Lower under speech",
+    "Quiets this clip while captions or the main video play.": "Quiets this clip while captions or the main video play.",
+    "Music lowered under speech": "Music lowered under speech",
+    "No speech found to lower under": "No speech found to lower under"
   }
 }
