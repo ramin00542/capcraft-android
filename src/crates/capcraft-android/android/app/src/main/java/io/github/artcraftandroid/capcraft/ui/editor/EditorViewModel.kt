@@ -666,7 +666,9 @@ class EditorViewModel(app: Application, val path: String) : AndroidViewModel(app
     /** The frame rate chosen for the export; the project's own until one is. */
     private var chosenFps: Int? by mutableStateOf(null)
     /** The bitrate chosen, megabits a second, or null for the one suggested for the video. */
-    var exportMbps: Int? by mutableStateOf(null)
+    var exportMbps: Double? by mutableStateOf(null)
+    /** The compression level chosen ("high", "balanced", "small", "target50"...), or null. */
+    var exportCompression: String? by mutableStateOf(null)
     /** The export uses HEVC (smaller file) rather than H.264 (plays everywhere). */
     var exportHevc by mutableStateOf(false)
     /** The export settings sheet is down. */
