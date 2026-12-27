@@ -193,6 +193,8 @@ class EditorViewModel(app: Application, val path: String) : AndroidViewModel(app
     @Volatile var lastFrame: android.graphics.Bitmap? = null
 
     private var saveJob: Job? = null
+    /** When the project first became dirty since the last save; caps the autosave delay. */
+    private var dirtySince: Long = 0L
 
     fun open(incoming: List<Uri>, then: String? = null) {
         if (session != null) return
@@ -1131,18 +1133,33 @@ class EditorViewModel(app: Application, val path: String) : AndroidViewModel(app
         message = error.userMessage
     }
 
+    /**
+     * Saves, and says so when it cannot: a full disk used to eat edits in
+     * silence, and closing then destroyed the session anyway.
+     */
+    private fun saveOrReport(target: MobileSession?) {
+        runCatching { target?.save() }
+            .onSuccess { dirtySince = 0L }
+            .onFailure { fail(it) }
+    }
+
     private fun scheduleSave() {
+        // 800 ms after the last edit, but never more than 5 s after the
+        // first: continuous editing used to postpone saving for ever.
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (dirtySince == 0L) dirtySince = now
+        val wait = minOf(800L, (dirtySince + 5_000L - now).coerceAtLeast(0L))
         saveJob?.cancel()
         saveJob = viewModelScope.launch {
-            delay(800)
-            withContext(Threads.commands) { runCatching { session?.save() } }
+            delay(wait)
+            withContext(Threads.commands) { saveOrReport(session) }
         }
     }
 
     /** Writes the project now. */
     suspend fun saveNow() {
         saveJob?.cancel()
-        withContext(Threads.commands) { runCatching { session?.save() } }
+        withContext(Threads.commands) { saveOrReport(session) }
     }
 
     /** Saves now and lets the player and session go; a project left with nothing on it is deleted. */
@@ -1157,9 +1174,12 @@ class EditorViewModel(app: Application, val path: String) : AndroidViewModel(app
             runCatching { pause() }
             runCatching { clearPlaybackFor(path) }
             if (empty) {
-                runCatching { io.github.artcraftandroid.capcraft.core.deleteProject(path) }
+                // To the trash, not gone for good: imported media may
+                // still be wanted, and the trash keeps it thirty days.
+                runCatching { io.github.artcraftandroid.capcraft.core.trashProject(path) }
+                    .onFailure { android.util.Log.w("CapCraft", "trash empty project failed", it) }
             } else {
-                runCatching { closing?.save() }
+                saveOrReport(closing)
             }
             runCatching { closing?.destroy() }
             runCatching { trimMemory() }
@@ -1173,6 +1193,7 @@ class EditorViewModel(app: Application, val path: String) : AndroidViewModel(app
         lastFrame = null
         if (closing != null) {
             runCatching { closing.save() }
+                .onFailure { android.util.Log.w("CapCraft", "final save failed", it) }
             runCatching { clearPlaybackFor(path) }
             runCatching { closing.destroy() }
         }
