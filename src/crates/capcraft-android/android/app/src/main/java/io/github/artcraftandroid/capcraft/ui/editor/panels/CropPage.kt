@@ -1,5 +1,7 @@
 package io.github.artcraftandroid.capcraft.ui.editor.panels
 
+import androidx.compose.material3.minimumInteractiveComponentSize
+
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -179,7 +181,7 @@ fun CropPanel(vm: EditorViewModel) {
             .navigationBarsPadding(),
     ) {
         Row(Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(44.dp).clickable { vm.panel = null }, contentAlignment = Alignment.Center) {
+            Box(Modifier.minimumInteractiveComponentSize().size(44.dp).clickable { vm.panel = null }, contentAlignment = Alignment.Center) {
                 Glyph(LucideIcons.X, Color.White, size = 24.dp, description = "Cancel")
             }
             Text(
@@ -188,7 +190,7 @@ fun CropPanel(vm: EditorViewModel) {
                 modifier = Modifier.weight(1f),
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             )
-            Box(Modifier.size(44.dp).clickable(onClick = ::apply), contentAlignment = Alignment.Center) {
+            Box(Modifier.minimumInteractiveComponentSize().size(44.dp).clickable(onClick = ::apply), contentAlignment = Alignment.Center) {
                 Glyph(LucideIcons.Check, Color.White, size = 26.dp, description = "Done")
             }
         }

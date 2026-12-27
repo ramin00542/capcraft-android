@@ -1,5 +1,7 @@
 package io.github.artcraftandroid.capcraft.ui.editor
 
+import androidx.compose.material3.minimumInteractiveComponentSize
+
 import android.app.Application
 import android.graphics.Bitmap
 import android.net.Uri
@@ -556,7 +558,7 @@ private fun PlayBar(vm: EditorViewModel) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(40.dp).clickable { vm.fullscreen = true }, contentAlignment = Alignment.Center) {
+            Box(Modifier.minimumInteractiveComponentSize().size(40.dp).clickable { vm.fullscreen = true }, contentAlignment = Alignment.Center) {
                 Glyph(LucideIcons.Expand, Palette.DockText, size = 24.dp, description = "Full screen")
             }
             if (t != null && t.height > 0u) {
@@ -571,7 +573,7 @@ private fun PlayBar(vm: EditorViewModel) {
                 }
             }
         }
-        Box(Modifier.size(44.dp).clickable { vm.togglePlay() }, contentAlignment = Alignment.Center) {
+        Box(Modifier.minimumInteractiveComponentSize().size(44.dp).clickable { vm.togglePlay() }, contentAlignment = Alignment.Center) {
             Glyph(if (vm.playing) LucideIcons.Pause else LucideIcons.Play, Palette.DockText, size = 28.dp, description = if (vm.playing) "Pause" else "Play")
         }
         Row(Modifier.weight(1f), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
@@ -647,13 +649,13 @@ private fun FullscreenPreview(vm: EditorViewModel) {
     Column(Modifier.fillMaxSize().background(Palette.Black).statusBarsPadding().navigationBarsPadding()) {
         Box(Modifier.weight(1f).fillMaxWidth()) { Preview(vm, Modifier.fillMaxSize()) }
         Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(40.dp).clickable { vm.togglePlay() }, contentAlignment = Alignment.Center) {
+            Box(Modifier.minimumInteractiveComponentSize().size(40.dp).clickable { vm.togglePlay() }, contentAlignment = Alignment.Center) {
                 Glyph(if (vm.playing) LucideIcons.Pause else LucideIcons.Play, Palette.Text, size = 26.dp)
             }
             Text(clock(vm.playhead), style = Type.Small.copy(color = Palette.Text))
             Box(Modifier.weight(1f).padding(horizontal = 12.dp)) { Scrubber(vm) }
             Text(clock(vm.timeline?.durationUs ?: 0), style = Type.Small)
-            Box(Modifier.size(40.dp).clickable { vm.fullscreen = false }, contentAlignment = Alignment.Center) {
+            Box(Modifier.minimumInteractiveComponentSize().size(40.dp).clickable { vm.fullscreen = false }, contentAlignment = Alignment.Center) {
                 Glyph(LucideIcons.Minimize, Palette.Text, size = 20.dp, description = "Exit full screen")
             }
         }

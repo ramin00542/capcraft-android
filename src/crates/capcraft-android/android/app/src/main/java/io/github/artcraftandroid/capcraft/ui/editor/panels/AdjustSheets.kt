@@ -1,5 +1,7 @@
 package io.github.artcraftandroid.capcraft.ui.editor.panels
 
+import androidx.compose.material3.minimumInteractiveComponentSize
+
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -56,7 +58,7 @@ private fun SheetHead(title: String, onReset: () -> Unit, onClose: () -> Unit) {
             Text(tr("Reset"), style = Type.Small.copy(color = Palette.TextSecondary))
         }
         Text(title, style = Type.Body.copy(color = Palette.Text), modifier = Modifier.align(Alignment.Center))
-        Box(Modifier.align(Alignment.CenterEnd).size(40.dp).clickable(onClick = onClose), contentAlignment = Alignment.Center) {
+        Box(Modifier.align(Alignment.CenterEnd).minimumInteractiveComponentSize().size(40.dp).clickable(onClick = onClose), contentAlignment = Alignment.Center) {
             Glyph(LucideIcons.CircleChevronDown, Palette.DockText, size = 20.dp, description = "Close")
         }
     }

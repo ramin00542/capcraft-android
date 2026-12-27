@@ -150,14 +150,14 @@ fun Toast(message: String?, bottom: androidx.compose.ui.unit.Dp = 120.dp, onGone
         delay(2200)
         onGone()
     }
-    Box(Modifier.fillMaxSize().padding(bottom = bottom), contentAlignment = Alignment.BottomCenter) {
+    Box(Modifier.fillMaxSize().padding(bottom = bottom, start = 24.dp, end = 24.dp), contentAlignment = Alignment.BottomCenter) {
         AnimatedVisibility(visible = true, enter = fadeIn(), exit = fadeOut()) {
             Box(
                 Modifier
                     .clip(RoundedCornerShape(8.dp))
                     .background(Color(0xE6333333))
                     .padding(horizontal = 16.dp, vertical = 10.dp),
-            ) { Text(tr(message), style = Type.Body) }
+            ) { Text(tr(message), style = Type.Body.copy(textAlign = TextAlign.Center)) }
         }
     }
 }

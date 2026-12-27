@@ -1,5 +1,7 @@
 package io.github.artcraftandroid.capcraft.ui.editor.panels
 
+import androidx.compose.material3.minimumInteractiveComponentSize
+
 import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
@@ -514,7 +516,7 @@ fun SoundFxPanel(vm: EditorViewModel) {
                     Text("00:%02d".format(kotlin.math.ceil(fx.seconds).toInt()), style = Type.Small.copy(fontSize = 11.sp, color = Palette.TextSecondary))
                     Spacer(Modifier.width(14.dp))
                     Box(
-                        Modifier.size(34.dp).clip(CircleShape).background(Color(0xFF3A3A3A)).clickable { add(fx) },
+                        Modifier.minimumInteractiveComponentSize().size(34.dp).clip(CircleShape).background(Color(0xFF3A3A3A)).clickable { add(fx) },
                         contentAlignment = Alignment.Center,
                     ) { Glyph(LucideIcons.Plus, Palette.Text, size = 18.dp, description = "Add ${fx.name}") }
                 }

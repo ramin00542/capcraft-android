@@ -1,5 +1,7 @@
 package io.github.artcraftandroid.capcraft.ui.editor.panels
 
+import androidx.compose.material3.minimumInteractiveComponentSize
+
 import android.graphics.Bitmap
 import android.graphics.Canvas as AndroidCanvas
 import android.graphics.Paint
@@ -318,7 +320,7 @@ fun TextPanel(vm: EditorViewModel, clipId: String?, startTab: Int = 3) {
             )
             Spacer(Modifier.width(8.dp))
             Box(
-                Modifier.size(40.dp).clickable {
+                Modifier.minimumInteractiveComponentSize().size(40.dp).clickable {
                     vm.endGesture()
                     keyboard?.hide()
                     vm.panel = null
@@ -492,19 +494,19 @@ internal fun FullTextEditor(start: String, onBack: () -> Unit, onDone: (String) 
     ) {
         Column(Modifier.fillMaxSize().background(Color(0xFF1E1E1E)).statusBarsPadding().navigationBarsPadding().imePadding()) {
             Row(Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(44.dp).clickable(onClick = onBack), contentAlignment = Alignment.Center) {
+                Box(Modifier.minimumInteractiveComponentSize().size(44.dp).clickable(onClick = onBack), contentAlignment = Alignment.Center) {
                     Glyph(LucideIcons.ChevronLeft, Palette.Text, size = 26.dp, description = "Back")
                 }
                 Spacer(Modifier.weight(1f))
                 Box(
-                    Modifier.size(40.dp).clickable(enabled = back.isNotEmpty()) {
+                    Modifier.minimumInteractiveComponentSize().size(40.dp).clickable(enabled = back.isNotEmpty()) {
                         ahead.add(words)
                         words = back.removeAt(back.lastIndex)
                     },
                     contentAlignment = Alignment.Center,
                 ) { Glyph(LucideIcons.Undo2, if (back.isNotEmpty()) Palette.Text else Palette.Disabled, size = 22.dp, description = "Undo") }
                 Box(
-                    Modifier.size(40.dp).clickable(enabled = ahead.isNotEmpty()) {
+                    Modifier.minimumInteractiveComponentSize().size(40.dp).clickable(enabled = ahead.isNotEmpty()) {
                         back.add(words)
                         words = ahead.removeAt(ahead.lastIndex)
                     },
@@ -1213,7 +1215,7 @@ private fun StylesTab(
     var part by remember { mutableIntStateOf(0) }
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Box(
-            Modifier.size(44.dp).clip(RoundedCornerShape(6.dp)).background(Palette.Card).clickable {
+            Modifier.minimumInteractiveComponentSize().size(44.dp).clip(RoundedCornerShape(6.dp)).background(Palette.Card).clickable {
                 change(null) { put("color", "#ffffff"); put("strokeWidth", 0.0); put("background", ""); put("shadow", false) }
             },
             contentAlignment = Alignment.Center,

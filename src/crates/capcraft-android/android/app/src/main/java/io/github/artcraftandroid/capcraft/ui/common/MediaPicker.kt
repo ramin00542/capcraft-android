@@ -1,5 +1,7 @@
 package io.github.artcraftandroid.capcraft.ui.common
 
+import androidx.compose.material3.minimumInteractiveComponentSize
+
 import android.Manifest
 import android.content.ContentUris
 import android.content.Context
@@ -294,7 +296,7 @@ private fun MediaPickerPage(req: MediaRequest, onClose: () -> Unit, onDone: (Lis
             .navigationBarsPadding(),
     ) {
         Row(Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(44.dp).clickable(onClick = onClose), contentAlignment = Alignment.Center) {
+            Box(Modifier.minimumInteractiveComponentSize().size(44.dp).clickable(onClick = onClose), contentAlignment = Alignment.Center) {
                 Glyph(LucideIcons.X, Color.White, size = 24.dp, description = "Close")
             }
             Spacer(Modifier.width(18.dp))
@@ -481,7 +483,7 @@ private fun Tile(item: Item, place: Int, imported: Boolean, onOpen: () -> Unit, 
             Text(clock(item.durationMs), style = shadowed(12), modifier = Modifier.align(Alignment.BottomEnd).padding(end = 6.dp, bottom = 4.dp))
         }
         // the ring, with room round it for a thumb
-        Box(Modifier.align(Alignment.TopEnd).size(40.dp).clickable(onClick = onPick), contentAlignment = Alignment.Center) {
+        Box(Modifier.align(Alignment.TopEnd).minimumInteractiveComponentSize().size(40.dp).clickable(onClick = onPick), contentAlignment = Alignment.Center) {
             Box(
                 Modifier.size(20.dp).clip(CircleShape)
                     .then(if (place >= 0) Modifier.background(Palette.Accent) else Modifier.border(1.5.dp, Color.White, CircleShape)),
@@ -520,12 +522,12 @@ private fun MediaPreview(item: Item, place: Int, multiple: Boolean, onClose: () 
             picture?.let { Image(it.asImageBitmap(), contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize()) }
         }
         Row(Modifier.fillMaxWidth().statusBarsPadding().height(52.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(44.dp).clickable(onClick = onClose), contentAlignment = Alignment.Center) {
+            Box(Modifier.minimumInteractiveComponentSize().size(44.dp).clickable(onClick = onClose), contentAlignment = Alignment.Center) {
                 Glyph(LucideIcons.ChevronLeft, Color.White, size = 26.dp, description = "Back")
             }
             Spacer(Modifier.weight(1f))
             if (multiple) {
-                Box(Modifier.size(44.dp).clickable(onClick = onPick), contentAlignment = Alignment.Center) {
+                Box(Modifier.minimumInteractiveComponentSize().size(44.dp).clickable(onClick = onPick), contentAlignment = Alignment.Center) {
                     Box(
                         Modifier.size(24.dp).clip(CircleShape)
                             .then(if (place >= 0) Modifier.background(Palette.Accent) else Modifier.border(1.5.dp, Color.White, CircleShape)),

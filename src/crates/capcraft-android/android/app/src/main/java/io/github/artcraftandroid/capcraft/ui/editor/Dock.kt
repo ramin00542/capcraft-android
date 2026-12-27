@@ -174,7 +174,7 @@ fun Dock(vm: EditorViewModel) {
                 Box(
                     Modifier
                         .padding(start = 10.dp, end = 2.dp)
-                        .size(32.dp, 58.dp)
+                        .size(44.dp, 58.dp)
                         .clip(RoundedCornerShape(5.dp))
                         .background(Palette.DockBack)
                         .clickable {
