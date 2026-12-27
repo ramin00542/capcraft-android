@@ -1073,6 +1073,10 @@ private fun SettingsTab(
         }
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
             SettingRow(tr("Language"), langValue, showChevron = true, onClick = onLanguage)
+            var previewQuality by remember { mutableStateOf(io.github.artcraftandroid.capcraft.ui.PreviewQuality.selected(context)) }
+            SettingRow(tr("Preview quality"), if (previewQuality == "auto") tr("Auto") else previewQuality + "p", showChevron = true) {
+                previewQuality = io.github.artcraftandroid.capcraft.ui.PreviewQuality.next(context)
+            }
             SettingRow(tr("Clear cache"), cache?.let(::size) ?: "") { clearing = true }
             SettingRow(tr("Licences"), null, onClick = onLicences)
             SettingRow(tr("About CapCraft"), null, onClick = onAbout)

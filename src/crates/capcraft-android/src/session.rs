@@ -1181,7 +1181,10 @@ impl MobileSession {
             width,
             height,
             moving: motion == Motion::Playing,
-            proxy: false,
+            // playback reads the proxy copy when one exists: decoding the
+            // original at full size is what made high-quality clips lag on
+            // mid-range phones; the still monitor and export keep the original
+            proxy: motion == Motion::Playing,
             scrub: motion == Motion::Scrubbing,
             color_space,
             canvas: settings.canvas,
