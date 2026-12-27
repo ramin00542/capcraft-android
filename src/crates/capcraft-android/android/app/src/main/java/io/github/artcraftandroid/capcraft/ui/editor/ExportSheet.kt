@@ -216,6 +216,38 @@ fun ExportSheet(vm: EditorViewModel, onExport: () -> Unit) {
                     Spacer(Modifier.width(8.dp))
                 }
             }
+            // Concat engine switches the sheet never offered: HDR (ten-bit,
+            // for HDR footage) and full colour range (screen recordings)
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(tr("HDR export"), style = Type.Body.copy(fontSize = 16.sp, color = Palette.DockText), modifier = Modifier.weight(1f))
+                listOf(false to "SDR", true to "HDR").forEach { (hdr, label) ->
+                    val active = vm.exportHdr == hdr
+                    Box(
+                        Modifier.height(36.dp).clip(RoundedCornerShape(8.dp))
+                            .background(if (active) Palette.Accent else Palette.Chip)
+                            .clickable { vm.exportHdr = hdr; if (hdr && vm.exportCodec == "h264") vm.exportCodec = "hevc" }.padding(horizontal = 14.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(label, style = Type.Small.copy(fontSize = 13.sp, color = if (active) Palette.OnAccent else Palette.DockText), maxLines = 1)
+                    }
+                    Spacer(Modifier.width(8.dp))
+                }
+            }
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(tr("Full color range"), style = Type.Body.copy(fontSize = 16.sp, color = Palette.DockText), modifier = Modifier.weight(1f))
+                listOf(false to tr("Off"), true to tr("On")).forEach { (full, label) ->
+                    val active = vm.exportFullRange == full
+                    Box(
+                        Modifier.height(36.dp).clip(RoundedCornerShape(8.dp))
+                            .background(if (active) Palette.Accent else Palette.Chip)
+                            .clickable { vm.exportFullRange = full }.padding(horizontal = 14.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(label, style = Type.Small.copy(fontSize = 13.sp, color = if (active) Palette.OnAccent else Palette.DockText), maxLines = 1)
+                    }
+                    Spacer(Modifier.width(8.dp))
+                }
+            }
             // professional compression: HEVC + a bitrate well under the camera
             // suggestion, for long family videos joined from pieces
             Text(

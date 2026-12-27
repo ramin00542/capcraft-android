@@ -10,7 +10,7 @@
 
 use std::sync::Arc;
 
-use concat_host::export::{ExportSpec, Progress, RateMode, VideoCodec};
+use concat_host::export::{ColorRange, ExportSpec, Progress, RateMode, VideoCodec};
 
 use crate::library::even;
 use crate::session::MobileSession;
@@ -40,6 +40,11 @@ pub struct ExportSettings {
     /// The codec by the engine's name: "h264", "hevc" or "av1" (Concat's
     /// VideoCodec; AV1 is smallest where the phone has an encoder for it).
     pub codec: String,
+    /// Write an HDR timeline as HDR (ten bits, BT.2020) instead of
+    /// tone-mapping it to SDR; the engine's own switch, nothing for SDR.
+    pub hdr: bool,
+    /// Full colour range (0-255) rather than limited (16-235).
+    pub full_range: bool,
     /// The file to write.
     pub output: String,
 }
@@ -115,6 +120,12 @@ pub fn start_export(
             if result.is_err() && !job.cancelled() {
                 let _ = std::fs::remove_file(&request.output);
                 request.codec = fallback_codec;
+                if fallback_codec == VideoCodec::H264 {
+                    // HDR is HEVC/AV1 ten-bit in the engine; an H.264 retry
+                    // writes the tone-mapped SDR picture instead
+                    request.hdr = false;
+                    request.ten_bit = false;
+                }
                 log::warn!("export failed; retrying with the other codec");
                 if let Ok(hevc_result) =
                     std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| run_once(&request)))
@@ -196,12 +207,16 @@ impl MobileSession {
                 crf: 20,
                 preset: "veryfast".to_owned(),
                 codec: VideoCodec::parse(&settings.codec).unwrap_or_default(),
-                ten_bit: false,
+                ten_bit: settings.hdr,
                 // the target to hold; the phone's encoder holds it in VBR
                 rate_mode: RateMode::Cbr,
                 bitrate_kbps: bitrate,
-                color_range: Default::default(),
-                hdr: false,
+                color_range: if settings.full_range {
+                    ColorRange::Full
+                } else {
+                    ColorRange::Limited
+                },
+                hdr: settings.hdr,
             };
             let titles = context()
                 .map(|context| {

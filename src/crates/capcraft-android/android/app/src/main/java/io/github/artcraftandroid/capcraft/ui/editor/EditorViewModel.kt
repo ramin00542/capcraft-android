@@ -736,6 +736,10 @@ class EditorViewModel(app: Application, val path: String) : AndroidViewModel(app
     var exportCompression: String? by mutableStateOf(null)
     /** The export codec by the engine's name: "h264" plays everywhere, "hevc" is smaller, "av1" smallest where the phone encodes it. */
     var exportCodec by mutableStateOf("h264")
+    /** The export writes an HDR timeline as HDR (ten-bit) rather than SDR. */
+    var exportHdr by mutableStateOf(false)
+    /** The export writes full colour range (0-255) rather than limited. */
+    var exportFullRange by mutableStateOf(false)
     /** The export settings sheet is down. */
     var exportSheet by mutableStateOf(false)
     /** The export makes a GIF rather than a video. */
