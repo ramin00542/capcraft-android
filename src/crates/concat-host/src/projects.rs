@@ -428,14 +428,66 @@ fn transient(error: &std::io::Error) -> bool {
 
 static NEXT_TEMPORARY: AtomicU64 = AtomicU64::new(0);
 
+/// The backup of a manifest: the previous document that parsed, kept beside
+/// it as `<manifest>.bak`. A manifest corrupted outside a save - a dying
+/// disk, a sync client, a hand edit - can then be recovered instead of
+/// losing the whole edit.
+fn backup_path(manifest: &Path) -> PathBuf {
+    let mut name = manifest.as_os_str().to_owned();
+    name.push(".bak");
+    PathBuf::from(name)
+}
+
+/// Copies the manifest about to be replaced to its backup, when what is
+/// there now still parses. A manifest that no longer parses never replaces
+/// the backup: the backup is the last known-good document, and overwriting
+/// it with the corrupt bytes would destroy the recovery it exists for.
+/// Best effort - a failed backup must not fail the save itself.
+fn backup_manifest(manifest: &Path) {
+    let Ok(bytes) = std::fs::read(manifest) else {
+        return;
+    };
+    if serde_json::from_slice::<serde_json::Value>(&bytes).is_err() {
+        return;
+    }
+    let _ = std::fs::write(backup_path(manifest), bytes);
+}
+
+/// Reads `manifest`, falling back to its backup when the manifest itself
+/// cannot be read or parsed. `None` only when neither exists.
+fn read_with_backup(manifest: &Path) -> Result<Option<Vec<u8>>, String> {
+    match std::fs::read(manifest) {
+        Ok(bytes) if serde_json::from_slice::<serde_json::Value>(&bytes).is_ok() => Ok(Some(bytes)),
+        Ok(_) | Err(_) => {
+            let backup = backup_path(manifest);
+            match std::fs::read(&backup) {
+                Ok(bytes) if serde_json::from_slice::<serde_json::Value>(&bytes).is_ok() => {
+                    // Heal the manifest from the backup so the next open
+                    // does not depend on the fallback again. Best effort:
+                    // the document is returned either way.
+                    let _ = std::fs::write(manifest, &bytes);
+                    Ok(Some(bytes))
+                }
+                _ => match std::fs::read(manifest) {
+                    Ok(bytes) => Ok(Some(bytes)),
+                    Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
+                    Err(error) => Err(format!("could not read {}: {error}", manifest.display())),
+                },
+            }
+        }
+    }
+}
+
 /// Writes `encoded` to the project's manifest: a temporary of its own,
 /// flushed to the disk, then renamed over the manifest, because a save
 /// interrupted halfway is worse than no save at all - a truncated manifest
 /// loses the project, while a failed rename leaves the previous one intact.
+/// The document being replaced is kept as the backup (see [`backup_path`]).
 fn write_manifest(root: &Path, encoded: &[u8]) -> Result<(), String> {
     let manifest = manifest_path(root);
     let mut temporary = Temporary::open(root)?;
     temporary.write(encoded)?;
+    backup_manifest(&manifest);
     temporary.commit(&manifest)
 }
 
@@ -457,10 +509,10 @@ pub fn is_settings_only(document: &serde_json::Value) -> bool {
 /// (audit 2026-09-23, #1).
 pub fn read_document(path: &str) -> Result<Option<serde_json::Value>, String> {
     let manifest = manifest_path(Path::new(path));
-    let bytes = match std::fs::read(&manifest) {
-        Ok(bytes) => bytes,
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
-        Err(error) => return Err(format!("could not read {}: {error}", manifest.display())),
+    // A corrupt manifest falls back to the backup of the last document
+    // that parsed (see `backup_path`) instead of losing the edit.
+    let Some(bytes) = read_with_backup(&manifest)? else {
+        return Ok(None);
     };
     serde_json::from_slice(&bytes)
         .map(Some)
@@ -472,8 +524,8 @@ pub fn open(path: &str) -> Result<ProjectInfo, String> {
     let root = PathBuf::from(path);
     let manifest = manifest_path(&root);
 
-    let bytes = std::fs::read(&manifest)
-        .map_err(|error| format!("could not read {}: {error}", manifest.display()))?;
+    let bytes = read_with_backup(&manifest)?
+        .ok_or_else(|| format!("could not read {}: no such file", manifest.display()))?;
     let document: Manifest = serde_json::from_slice(&bytes)
         .map_err(|error| format!("{} is not a Concat project: {error}", manifest.display()))?;
 
@@ -944,6 +996,40 @@ mod tests {
         assert_eq!(temporaries(&root), 0, "no temporary is left behind");
 
         let _ = std::fs::set_permissions(&root, std::fs::Permissions::from_mode(0o755));
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn a_corrupt_manifest_recovers_from_the_backup() {
+        let root = scratch("backup-recovery");
+        save(&root, &document("first")).expect("first save");
+        save(&root, &document("second")).expect("second save");
+        let manifest = Path::new(&root).join(MANIFEST);
+        assert!(backup_path(&manifest).is_file(), "the backup is kept");
+
+        // Corruption outside a save: the last good document comes back and
+        // the manifest is healed.
+        std::fs::write(&manifest, b"{not json").expect("corrupts");
+        assert_eq!(
+            read_document(&root).expect("recovers"),
+            Some(document("first")),
+            "the backup holds the document before the last save"
+        );
+        assert_eq!(
+            read_document(&root).expect("reads healed"),
+            Some(document("first"))
+        );
+
+        // A save over a corrupt manifest must not overwrite the backup
+        // with the corrupt bytes.
+        std::fs::write(&manifest, b"{still not json").expect("corrupts again");
+        save(&root, &document("third")).expect("save over corrupt");
+        std::fs::write(&manifest, b"{corrupt once more").expect("corrupts thrice");
+        assert_eq!(
+            read_document(&root).expect("recovers again"),
+            Some(document("first")),
+            "the backup was never replaced by corrupt bytes"
+        );
         let _ = std::fs::remove_dir_all(&root);
     }
 }
