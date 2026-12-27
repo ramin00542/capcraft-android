@@ -147,7 +147,7 @@ fun ExportScreen(vm: EditorViewModel, onClose: () -> Unit, onHome: () -> Unit) {
         val size = exportSize(t.width, t.height, res.toUInt())
         val kbps = exportKbps(vm, size[0].toInt(), size[1].toInt())
         val gif = vm.exportGif
-        val name = "CapCraft_" + SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date()) + if (gif) ".gif" else ".mp4"
+        val name = "CapCraft_" + SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date()) + when { gif -> ".gif"; vm.exportCodec == "prores-4444" -> ".mov"; else -> ".mp4" }
         val out = withContext(Threads.commands) { exportPath(name) }
         val appContext = context.applicationContext
         val listener = object : ExportListener {
@@ -239,7 +239,7 @@ fun ExportScreen(vm: EditorViewModel, onClose: () -> Unit, onHome: () -> Unit) {
                 contentAlignment = Alignment.Center,
             ) {
                 val st = stage
-                if (st is Stage.Done && !vm.exportGif && !vm.exportPhoto) {
+                if (st is Stage.Done && !vm.exportGif && !vm.exportPhoto && vm.exportCodec != "prores-4444") {
                     // the finished video, playing quietly in place of the cover
                     androidx.compose.ui.viewinterop.AndroidView(
                         factory = { ctx ->
@@ -292,7 +292,7 @@ fun ExportScreen(vm: EditorViewModel, onClose: () -> Unit, onHome: () -> Unit) {
                     Spacer(Modifier.height(26.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(36.dp)) {
                         ShareTarget(LucideIcons.Share2, tr("Share")) { st.uri?.let { share(context, it) } }
-                        ShareTarget(LucideIcons.ExternalLink, tr("Open")) { st.uri?.let { open(context, it, vm.exportGif, vm.exportPhoto) } }
+                        ShareTarget(LucideIcons.ExternalLink, tr("Open")) { st.uri?.let { open(context, it, vm.exportGif, vm.exportPhoto, vm.exportCodec == "prores-4444") } }
                     }
                 }
                 is Stage.Failed -> {
@@ -345,8 +345,8 @@ private fun ShareTarget(icon: androidx.compose.ui.graphics.vector.ImageVector, l
 }
 
 /** Opens the saved file in whatever app the phone shows videos or pictures with. */
-private fun open(context: Context, uri: Uri, gif: Boolean, photo: Boolean = false) {
-    val mime = if (photo) "image/jpeg" else if (gif) "image/gif" else "video/mp4"
+private fun open(context: Context, uri: Uri, gif: Boolean, photo: Boolean = false, mov: Boolean = false) {
+    val mime = if (photo) "image/jpeg" else if (gif) "image/gif" else if (mov) "video/quicktime" else "video/mp4"
     val viewIntent = Intent(Intent.ACTION_VIEW)
         .setDataAndType(uri, mime)
         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -467,6 +467,7 @@ private fun publishGif(context: Context, file: File): Uri? {
 
 /** Copies the finished file into Movies/CapCraft and deletes the cache copy. */
 private fun publish(context: Context, file: File): Uri? {
+    val mime = if (file.name.endsWith(".mov", ignoreCase = true)) "video/quicktime" else "video/mp4"
     if (!file.isFile || file.length() <= 0L) return null
     val writer: (java.io.OutputStream) -> Unit = { out ->
         // A short copy must fail, not publish a truncated file and delete
@@ -478,10 +479,10 @@ private fun publish(context: Context, file: File): Uri? {
         context,
         MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY),
         file.name,
-        "video/mp4",
+        mime,
         Environment.DIRECTORY_MOVIES + "/CapCraft",
         writer,
-    ) ?: fallbackFileUri(context, file.name, "video/mp4", Environment.DIRECTORY_MOVIES, writer)
+    ) ?: fallbackFileUri(context, file.name, mime, Environment.DIRECTORY_MOVIES, writer)
     if (uri != null) file.delete()
     return uri
 }

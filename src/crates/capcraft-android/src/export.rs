@@ -37,8 +37,8 @@ pub struct ExportSettings {
     pub fps: u32,
     /// Target bitrate in kbps; 0 lets the encoder choose for the size.
     pub bitrate_kbps: u32,
-    /// The codec by the engine's name: "h264", "hevc" or "av1" (Concat's
-    /// VideoCodec; AV1 is smallest where the phone has an encoder for it).
+    /// The codec by the engine's name: "h264", "hevc", "av1" or
+    /// "prores-4444" (transparent .mov, very large).
     pub codec: String,
     /// Write an HDR timeline as HDR (ten bits, BT.2020) instead of
     /// tone-mapping it to SDR; the engine's own switch, nothing for SDR.
@@ -117,7 +117,9 @@ pub fn start_export(
                 })
             };
             let mut result = run_once(&request);
-            if result.is_err() && !job.cancelled() {
+            // Alpha formats never fall back: an H.264 retry would write an
+            // opaque MP4 under a .mov name and silently lose transparency.
+            if result.is_err() && !job.cancelled() && !request.codec.keeps_alpha() {
                 let _ = std::fs::remove_file(&request.output);
                 request.codec = fallback_codec;
                 if fallback_codec == VideoCodec::H264 {
@@ -202,21 +204,24 @@ impl MobileSession {
             } else {
                 suggested_bitrate_kbps(width, height, settings.fps)
             };
+            let codec = VideoCodec::parse(&settings.codec)
+                .ok_or_else(|| format!("unknown export codec: {}", settings.codec))?;
+            let alpha = codec.keeps_alpha();
             let spec = ExportSpec {
                 output: settings.output.clone(),
                 crf: 20,
                 preset: "veryfast".to_owned(),
-                codec: VideoCodec::parse(&settings.codec).unwrap_or_default(),
-                ten_bit: settings.hdr,
+                codec,
+                ten_bit: settings.hdr && !alpha,
                 // the target to hold; the phone's encoder holds it in VBR
                 rate_mode: RateMode::Cbr,
                 bitrate_kbps: bitrate,
-                color_range: if settings.full_range {
+                color_range: if settings.full_range && !alpha {
                     ColorRange::Full
                 } else {
                     ColorRange::Limited
                 },
-                hdr: settings.hdr,
+                hdr: settings.hdr && !alpha,
             };
             let titles = context()
                 .map(|context| {
@@ -229,12 +234,20 @@ impl MobileSession {
                 })
                 .unwrap_or_default();
             let mut request = concat_host::export::request(session, &spec, titles);
-            crate::background::add(
-                session.project(),
-                &canvas,
-                std::path::Path::new(session.path()),
-                &mut request.clips,
-            );
+            if alpha {
+                // Transparent canvas, no opaque background/backdrop baked in.
+                request.canvas = [0, 0, 0, 0];
+                for clip in &mut request.clips {
+                    clip.backdrop = None;
+                }
+            } else {
+                crate::background::add(
+                    session.project(),
+                    &canvas,
+                    std::path::Path::new(session.path()),
+                    &mut request.clips,
+                );
+            }
             request.width = width;
             request.height = height;
             request.rate_num = i64::from(settings.fps.max(1));
