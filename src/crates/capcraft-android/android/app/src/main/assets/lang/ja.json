@@ -399,6 +399,11 @@
     "Target size": "目標サイズ",
     "Under %d MB": "%d MB以下",
     "This size is very small for this length: quality will drop a lot": "この長さには小さすぎます：画質が大きく下がります",
-    "Suggested for this video: %s": "この動画のおすすめ: %s"
+    "Suggested for this video: %s": "この動画のおすすめ: %s",
+    "General": "一般",
+    "Storage": "ストレージ",
+    "About": "情報",
+    "Preview proxies": "プレビュー用プロキシ",
+    "Clear preview proxies? Playback may lag until they are made again; projects are kept.": "プレビュー用プロキシを消去しますか？再作成まで再生が重くなる場合があります。プロジェクトは残ります。"
   }
 }
