@@ -1,7 +1,7 @@
 # Merges Dependabot's patch and minor updates, but only after the CI workflow (Kotlin guard and
 # Build APK) has finished successfully on the pull request. It runs when CI completes rather than
 # using GitHub's auto-merge, so it needs no branch rule on main: a failing build is never merged.
-# Major updates are left open for a person (or the scheduled maintenance) to review.
+# Major updates, 0.x minor updates and titles it cannot read are left open for a person to review.
 name: Dependabot auto-merge
 
 on:
@@ -38,14 +38,18 @@ jobs:
         if: steps.pr.outputs.number != ''
         run: |
           title="$(gh pr view "${{ steps.pr.outputs.number }}" --json title --jq .title)"
-          # Dependabot titles read "Bump x from 1.2.3 to 2.0.0"; a changed first number is major.
-          from="$(sed -nE 's/.* from v?([0-9]+)\..* to v?([0-9]+)\..*/\1/p' <<<"$title")"
-          to="$(sed -nE 's/.* from v?([0-9]+)\..* to v?([0-9]+)\..*/\2/p' <<<"$title")"
-          if [ -n "$from" ] && [ -n "$to" ] && [ "$from" != "$to" ]; then
-            echo "major=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "major=false" >> "$GITHUB_OUTPUT"
+          # Dependabot titles read "Bump x from 1.2.3 to 2.0.0", or "from 7 to 8" for an action's
+          # major tag. Anything that is not clearly the same major version - a title that does not
+          # parse, a changed first number, or any change below 1.0 - is left for a person.
+          IFS='|' read -r from_major from_minor to_major to_minor < <(sed -nE \
+            's/.* from v?([0-9]+)(\.([0-9]+))?[^ ]* to v?([0-9]+)(\.([0-9]+))?.*/\1|\3|\4|\6/p' <<<"$title") || true
+          major=true
+          if [ -n "${from_major:-}" ] && [ -n "${to_major:-}" ] && [ "$from_major" = "$to_major" ]; then
+            if [ "$from_major" != 0 ] || [ "${from_minor:-x}" = "${to_minor:-y}" ]; then
+              major=false
+            fi
           fi
+          echo "major=$major" >> "$GITHUB_OUTPUT"
       - name: Merge
         if: steps.pr.outputs.number != '' && steps.kind.outputs.major == 'false'
         run: gh pr merge "${{ steps.pr.outputs.number }}" --squash --delete-branch --match-head-commit "$HEAD_SHA"
