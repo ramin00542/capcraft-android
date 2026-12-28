@@ -1,10 +1,13 @@
-# Turns on auto-merge for Dependabot's patch and minor updates: GitHub merges the pull request by
-# itself once the required checks (CI › Build APK) pass. Major updates are left for a person.
-# Needs, once, in the repository settings: General › "Allow auto-merge", and a branch rule on main
-# that requires the "Build APK" check.
+# Merges Dependabot's patch and minor updates, but only after the CI workflow (Kotlin guard and
+# Build APK) has finished successfully on the pull request. It runs when CI completes rather than
+# using GitHub's auto-merge, so it needs no branch rule on main: a failing build is never merged.
+# Major updates are left open for a person (or the scheduled maintenance) to review.
 name: Dependabot auto-merge
 
-on: pull_request
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
 
 permissions:
   contents: write
@@ -12,13 +15,37 @@ permissions:
 
 jobs:
   automerge:
-    if: github.actor == 'dependabot[bot]'
+    if: >-
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.actor.login == 'dependabot[bot]' &&
+      startsWith(github.event.workflow_run.head_branch, 'dependabot/')
     runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+      BRANCH: ${{ github.event.workflow_run.head_branch }}
+      HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
     steps:
-      - id: meta
-        uses: dependabot/fetch-metadata@v2
-      - if: steps.meta.outputs.update-type != 'version-update:semver-major'
-        run: gh pr merge --auto --squash "$PR_URL"
-        env:
-          PR_URL: ${{ github.event.pull_request.html_url }}
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Find the pull request
+        id: pr
+        run: |
+          pr="$(gh pr list --head "$BRANCH" --state open --json number,headRefOid \
+                --jq ".[] | select(.headRefOid == \"$HEAD_SHA\") | .number" | head -n1)"
+          echo "number=$pr" >> "$GITHUB_OUTPUT"
+      - name: Skip major updates
+        id: kind
+        if: steps.pr.outputs.number != ''
+        run: |
+          title="$(gh pr view "${{ steps.pr.outputs.number }}" --json title --jq .title)"
+          # Dependabot titles read "Bump x from 1.2.3 to 2.0.0"; a changed first number is major.
+          from="$(sed -nE 's/.* from v?([0-9]+)\..* to v?([0-9]+)\..*/\1/p' <<<"$title")"
+          to="$(sed -nE 's/.* from v?([0-9]+)\..* to v?([0-9]+)\..*/\2/p' <<<"$title")"
+          if [ -n "$from" ] && [ -n "$to" ] && [ "$from" != "$to" ]; then
+            echo "major=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "major=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Merge
+        if: steps.pr.outputs.number != '' && steps.kind.outputs.major == 'false'
+        run: gh pr merge "${{ steps.pr.outputs.number }}" --squash --delete-branch --match-head-commit "$HEAD_SHA"
