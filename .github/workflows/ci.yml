@@ -45,11 +45,16 @@ jobs:
   # left out because it does not link on a desktop host (ONNX Runtime is
   # linked twice, by ort-sys and by sherpa-onnx's static build), and
   # concat-host's export tests run one at a time because they crash when
-  # run in parallel (audit RT-02, under investigation).
+  # run in parallel (audit RT-02, under investigation); concat-export's GPU
+  # tests likewise.
   rust-tests:
     name: Rust tests
     needs: kotlin-guard
-    runs-on: ubuntu-24.04
+    # Arm64, where the whole set links and runs as checked by hand: on
+    # x86_64 the static sherpa-onnx archive and ort's ONNX Runtime both land
+    # in concat-speech's test binary and clash (RT-03), and the export tests
+    # crash under parallel GPU work on llvmpipe (RT-02).
+    runs-on: ubuntu-24.04-arm
     container: debian:trixie
     timeout-minutes: 90
     env:
@@ -94,13 +99,17 @@ jobs:
         run: |
           status=0
           for crate in concat-core concat-project concat-effects concat-text concat-render \
-                       concat-vision concat-speech concat-export concat-media; do
+                       concat-vision concat-speech concat-media; do
             echo "::group::$crate"
             cargo test -p "$crate" --locked --no-fail-fast -- \
               --skip an_hdr_file_decodes_through_the_tone_map \
               --skip an_hdr_file_is_tagged_and_keeps_its_levels || status=1
             echo "::endgroup::"
           done
+          # The GPU export tests run one at a time, as concat-host's do (RT-02).
+          echo "::group::concat-export"
+          cargo test -p concat-export --locked --no-fail-fast -- --test-threads=1 || status=1
+          echo "::endgroup::"
           echo "::group::concat-host"
           cargo test -p concat-host --locked --no-fail-fast -- --test-threads=1 \
             --skip an_hdr_file_gets_an_hdr_proxy \
