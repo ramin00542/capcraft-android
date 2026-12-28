@@ -71,6 +71,8 @@ jobs:
           curl -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain none
           echo "$HOME/.cargo/bin" >>"$GITHUB_PATH"
           "$HOME/.cargo/bin/rustup" toolchain install
+          # the default too, so tools run outside src/ (rust-cache's rustc -vV) find it
+          "$HOME/.cargo/bin/rustup" default "$(sed -nE 's/^channel *= *"([^"]+)".*/\1/p' rust-toolchain.toml)"
           "$HOME/.cargo/bin/rustup" component add rustfmt clippy
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
@@ -85,13 +87,27 @@ jobs:
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - name: Tests
         working-directory: src
+        # One crate at a time, as each is built on its own: a workspace-wide
+        # run unifies features, which turns on concat-speech's chatterbox
+        # (ONNX Runtime through ort) beside sherpa-onnx's static ONNX Runtime
+        # and fails to link with duplicate symbols - the same clash as RT-03.
         run: |
-          cargo test --workspace --locked --no-fail-fast \
-            --exclude capcraft-android --exclude capcraft-android-bindgen --exclude concat-host \
-            -- --skip an_hdr_file_decodes_through_the_tone_map --skip an_hdr_file_is_tagged_and_keeps_its_levels
+          status=0
+          for crate in concat-core concat-project concat-effects concat-text concat-render \
+                       concat-vision concat-speech concat-export concat-media; do
+            echo "::group::$crate"
+            cargo test -p "$crate" --locked --no-fail-fast -- \
+              --skip an_hdr_file_decodes_through_the_tone_map \
+              --skip an_hdr_file_is_tagged_and_keeps_its_levels || status=1
+            echo "::endgroup::"
+          done
+          echo "::group::concat-host"
           cargo test -p concat-host --locked --no-fail-fast -- --test-threads=1 \
             --skip an_hdr_file_gets_an_hdr_proxy \
-            --skip an_hlg_clip_exports_through_the_gpu_conversion --skip an_hlg_timeline_exports_as_hdr_or_sdr
+            --skip an_hlg_clip_exports_through_the_gpu_conversion \
+            --skip an_hlg_timeline_exports_as_hdr_or_sdr || status=1
+          echo "::endgroup::"
+          exit $status
 
   apk:
     name: Build APK
