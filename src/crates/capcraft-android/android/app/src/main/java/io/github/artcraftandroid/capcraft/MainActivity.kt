@@ -1,6 +1,7 @@
 package io.github.artcraftandroid.capcraft
 
 import android.content.Intent
+import android.content.ContentResolver
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -29,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.IntentCompat
+import androidx.core.os.BundleCompat
 import io.github.artcraftandroid.capcraft.engine.userMessage
 import io.github.artcraftandroid.capcraft.ui.CapCraftTheme
 import io.github.artcraftandroid.capcraft.ui.Palette
@@ -54,7 +56,14 @@ class MainActivity : ComponentActivity() {
         )
         super.onCreate(savedInstanceState)
         volumeControlStream = android.media.AudioManager.STREAM_MUSIC
-        shared.value = sharedUris(intent)
+        // After a recreation the launch intent is handed back unchanged, so
+        // reading it again would import the same share twice: a recreated
+        // activity takes only what was still waiting when it went away.
+        shared.value = if (savedInstanceState == null) {
+            sharedUris(intent)
+        } else {
+            BundleCompat.getParcelableArrayList(savedInstanceState, PENDING_SHARED, Uri::class.java).orEmpty()
+        }
         val app = application as CapCraftApplication
         setContent {
             CapCraftTheme {
@@ -71,6 +80,11 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putParcelableArrayList(PENDING_SHARED, ArrayList(shared.value))
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         shared.value = sharedUris(intent)
@@ -78,13 +92,20 @@ class MainActivity : ComponentActivity() {
 
     private fun sharedUris(intent: Intent?): List<Uri> {
         intent ?: return emptyList()
-        return when (intent.action) {
+        val uris = when (intent.action) {
             Intent.ACTION_SEND -> listOfNotNull(IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java))
             Intent.ACTION_VIEW, Intent.ACTION_EDIT -> listOfNotNull(intent.data)
             Intent.ACTION_SEND_MULTIPLE ->
                 IntentCompat.getParcelableArrayListExtra(intent, Intent.EXTRA_STREAM, Uri::class.java).orEmpty()
             else -> emptyList()
         }
+        // Only content the sender grants through a content provider: a
+        // file:// path would be read with this app's own permissions.
+        return uris.filter { it.scheme == ContentResolver.SCHEME_CONTENT }
+    }
+
+    private companion object {
+        const val PENDING_SHARED = "pending-shared"
     }
 }
 
