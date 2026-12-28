@@ -1,3 +1,4 @@
+# Groups hold only minor and patch updates, so a major update always arrives as its own pull request.
 # Dependency updates, opened as pull requests every week. The CI workflow builds each one; patch and
 # minor updates merge themselves once it passes (dependabot-automerge.yml), majors wait for a person.
 version: 2
@@ -9,8 +10,10 @@ updates:
     groups:
       androidx:
         patterns: ["androidx.*"]
+        update-types: [minor, patch]
       kotlin:
         patterns: ["org.jetbrains.kotlin*", "org.jetbrains.kotlinx*"]
+        update-types: [minor, patch]
   - package-ecosystem: cargo
     directory: /src
     schedule: { interval: weekly, day: saturday }
@@ -24,3 +27,4 @@ updates:
     groups:
       actions:
         patterns: ["*"]
+        update-types: [minor, patch]
