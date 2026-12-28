@@ -437,7 +437,7 @@ private fun clipTools(vm: EditorViewModel, clip: ClipView, row: RowKind, pickers
             val ownSound = video && (clip.audible || clip.muted) && !vm.extracted(clip)
             if (ownSound) add(Tool("volume", "Volume", LucideIcons.Volume2) { vm.panel = Panel.Volume })
             // how an overlay mixes with what is under it, under the reference's name for it
-            if (!main) add(Tool("blend", "Splice", LucideIcons.Blend2) { vm.panel = Panel.Blend })
+            if (!main) add(Tool("blend", "Splice", LucideIcons.Blend) { vm.panel = Panel.Blend })
             if (main) {
                 add(Tool("animation", "Animations", LucideIcons.SquarePlay) { vm.panel = Panel.Animation })
                 add(Tool("effects", "Effects", LucideIcons.Star) { vm.clipLevel = "effects" })

@@ -459,7 +459,7 @@ fun HomeScreen(
                                 io.github.artcraftandroid.capcraft.ui.common.MediaKinds.BOTH,
                                 multiple = true,
                                 onCancel = {},
-                            ) { uris -> startProject(uris, "starter:" + starter.id, tr(starter.label)) }
+                            ) { uris -> startProject(uris, "starter:" + starter.id, AppLanguage.translate(starter.label)) }
                         },
                         onAllProjects = { tab = 1 },
                         onSearch = { tab = 1; searching = true },
@@ -1101,7 +1101,7 @@ private fun faDigits(text: String): String = text.map { if (it in '0'..'9') '۰'
 
 /** The Jalali date of [ms] from Android's own Persian calendar, as "۶ دی ۱۴۰۵، ۲۳:۵۲". */
 private fun jalaliStamp(ms: Long): String {
-    val cal = android.icu.util.PersianCalendar()
+    val cal = android.icu.util.Calendar.getInstance(android.icu.util.ULocale("fa_IR@calendar=persian"))
     cal.timeInMillis = ms
     val jy = cal.get(android.icu.util.Calendar.YEAR)
     val jm = cal.get(android.icu.util.Calendar.MONTH) + 1
