@@ -25,6 +25,15 @@ target=${1:?target triple: aarch64-linux-android, x86_64-linux-android, aarch64-
 workspace=$(cd "$(dirname "$0")/.." && pwd)
 out=${2:-$workspace/vendor/ffmpeg/$target}
 version=${FFMPEG_VERSION:-8.1}
+# The SHA-256 of each release tarball this script is known to build, so a
+# swapped or truncated download never reaches the signed APK. 8.1 was
+# checked against FFmpeg's own signature (key FCF986EA15E6E293A5644F10B4322F04D67658D8).
+# Another version needs its checksum passed in FFMPEG_SHA256.
+case "$version" in
+  8.1) known_sha256=b072aed6871998cce9b36e7774033105ca29e33632be5b6347f3206898e0756a ;;
+  *) known_sha256= ;;
+esac
+sha256=${FFMPEG_SHA256:-$known_sha256}
 # Oldest OS each build runs on. Android 8.0 is where AAudio, the audio
 # path the engine plays through, appears; iOS 15 is where Slint draws.
 android_api=${ANDROID_API:-26}
@@ -38,6 +47,15 @@ if [ ! -f "$src/configure" ]; then
   echo "Fetching FFmpeg $version"
   curl -fsSL --retry 5 --retry-all-errors -o "$work/ffmpeg-$version.tar.xz" \
     "https://ffmpeg.org/releases/ffmpeg-$version.tar.xz"
+  if [ -z "$sha256" ]; then
+    echo "no checksum for FFmpeg $version: set FFMPEG_SHA256" >&2
+    exit 1
+  fi
+  echo "$sha256  $work/ffmpeg-$version.tar.xz" | sha256sum -c - >/dev/null || {
+    echo "FFmpeg $version does not match its checksum" >&2
+    rm -f "$work/ffmpeg-$version.tar.xz"
+    exit 1
+  }
   tar -xf "$work/ffmpeg-$version.tar.xz" -C "$work"
 fi
 
