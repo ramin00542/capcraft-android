@@ -1,6 +1,6 @@
 # Release pipeline: pushing a version tag (v0.0.1-beta, v0.2.0, v1.0.0-rc.1, …) builds the APK (for
 # 64-bit ARM phones) signed with the release key and makes it a draft GitHub release named after the
-# tag, with an empty "What's Changed" section. Fill that in on GitHub and publish the draft: it
+# tag, with notes GitHub generates from the merged pull requests. Fill that in on GitHub and publish the draft: it
 # becomes the latest release (betas too: while the app is in beta, every release is one).
 #
 # A manual run (Actions › Release › Run workflow) is a dry run: it builds the APK at the version in
@@ -177,5 +177,5 @@ jobs:
 
       - name: Draft the release
         run: |
-          gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "$GITHUB_REF_NAME" --notes "## What's Changed" -- dist/*
+          gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "$GITHUB_REF_NAME" --generate-notes -- dist/*
           echo "Draft **$GITHUB_REF_NAME** is ready: fill in What's Changed and publish it." >>"$GITHUB_STEP_SUMMARY"
