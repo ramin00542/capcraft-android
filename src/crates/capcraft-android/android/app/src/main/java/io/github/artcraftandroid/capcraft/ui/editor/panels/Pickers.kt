@@ -69,6 +69,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
+import io.github.artcraftandroid.capcraft.ui.i18n.AppLanguage
 import io.github.artcraftandroid.capcraft.ui.i18n.tr
 
 /** The engine's packages of [kind], loaded once. */
@@ -807,7 +808,7 @@ private fun ColumnScope.AdjustContent(vm: EditorViewModel) {
         val kept = JSONObject(adjust.toString())
         if (plus.length() > 0) kept.put(PRESET_PLUS, JSONObject(plus.toString()))
         val saved = AdjustPresets.save(vm.getApplication(), kept)
-        vm.message = "Saved as $saved"
+        vm.message = AppLanguage.translate("Saved as %s", saved)
     }
 
     /** The selected clip's adjustments, on every picture of the main track too. */
