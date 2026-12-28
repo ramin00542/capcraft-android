@@ -98,7 +98,7 @@ jobs:
         # and fails to link with duplicate symbols - the same clash as RT-03.
         run: |
           status=0
-          for crate in concat-core concat-project concat-effects concat-text concat-render \
+          for crate in concat-core concat-project concat-effects concat-text \
                        concat-vision concat-speech concat-media; do
             echo "::group::$crate"
             cargo test -p "$crate" --locked --no-fail-fast -- \
@@ -106,10 +106,13 @@ jobs:
               --skip an_hdr_file_is_tagged_and_keeps_its_levels || status=1
             echo "::endgroup::"
           done
-          # The GPU export tests run one at a time, as concat-host's do (RT-02).
-          echo "::group::concat-export"
-          cargo test -p concat-export --locked --no-fail-fast -- --test-threads=1 || status=1
-          echo "::endgroup::"
+          # The GPU crates run one test at a time, as concat-host's do: several
+          # wgpu devices at once on the runner's llvmpipe crash (RT-02).
+          for crate in concat-render concat-export; do
+            echo "::group::$crate"
+            cargo test -p "$crate" --locked --no-fail-fast -- --test-threads=1 || status=1
+            echo "::endgroup::"
+          done
           echo "::group::concat-host"
           cargo test -p concat-host --locked --no-fail-fast -- --test-threads=1 \
             --skip an_hdr_file_gets_an_hdr_proxy \
