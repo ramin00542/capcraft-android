@@ -436,7 +436,7 @@ internal fun setKnob(vm: EditorViewModel, clipId: String, pkg: String, key: Stri
 @Composable
 private fun ColumnScope.EffectAdjust(vm: EditorViewModel, clipId: String, p: PackageInfo, onBack: () -> Unit) {
     val chain = vm.clipJson(clipId)?.optJSONArray("videoEffects")
-    val params = (0 until (chain?.length() ?: 0)).map { chain!!.getJSONObject(it) }
+    val params = chain?.let { c -> (0 until c.length()).map { c.getJSONObject(it) } }.orEmpty()
         .firstOrNull { it.optString("id") == p.id }?.optJSONObject("params") ?: JSONObject()
     Row(Modifier.fillMaxWidth().height(46.dp).clickable(onClick = onBack).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         Glyph(LucideIcons.ChevronLeft, Palette.DockText, size = 20.dp, description = "Back")

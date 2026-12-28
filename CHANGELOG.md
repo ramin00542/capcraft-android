@@ -3,6 +3,8 @@
 Modified from CapCraft for Android (AGPL-3.0). Each change is dated, as the licence asks.
 
 ## 28 December 2026
+- Removed four `!!` null assertions in the editor (effect settings, undo/redo selection) in
+  favour of safe calls, with no change in behaviour.
 - Pull requests are built before they are merged (a new CI workflow), so a change that does not
   compile can no longer reach main.
 - On Android 15 and later, an export in the background runs as a media-processing foreground

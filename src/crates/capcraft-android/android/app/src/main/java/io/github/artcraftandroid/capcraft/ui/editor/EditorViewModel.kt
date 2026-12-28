@@ -463,7 +463,7 @@ class EditorViewModel(app: Application, val path: String) : AndroidViewModel(app
             result.onSuccess { v ->
                 timeline = v
                 if (select != null) selected = select(v)
-                if (selected != null && clip(selected!!) == null) selected = null
+                selected?.let { if (clip(it) == null) selected = null }
                 scheduleSave()
             }.onFailure { fail(it) }
         }
@@ -481,7 +481,7 @@ class EditorViewModel(app: Application, val path: String) : AndroidViewModel(app
             }
             result.onSuccess { (name, v) ->
                 timeline = v
-                if (selected != null && clip(selected!!) == null) selected = null
+                selected?.let { if (clip(it) == null) selected = null }
                 scheduleSave()
                 if (name.isNotEmpty()) message = (if (back) "Undo: " else "Redo: ") + name
             }.onFailure { fail(it) }
