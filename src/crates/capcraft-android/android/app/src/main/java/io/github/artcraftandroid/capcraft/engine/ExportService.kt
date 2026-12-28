@@ -23,12 +23,15 @@ class ExportService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val notification = running(this, 0f)
-        // Android 15 caps dataSync foreground services at 6 hours a day; past
+        // Android 15 caps dataSync and mediaProcessing foreground services at 6 hours a day; past
         // that startForeground is refused and an uncaught refusal kills the
         // app mid-export. Give up the service instead: the export itself
         // keeps running while the app is open. (Idea from CapCraft Forge.)
         val started = runCatching {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+                // Android 15+ has a type made for transcoding; dataSync is meant for network work
+                startForeground(ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROCESSING)
+            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 startForeground(ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
             } else {
                 startForeground(ID, notification)

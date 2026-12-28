@@ -2,6 +2,14 @@
 
 Modified from CapCraft for Android (AGPL-3.0). Each change is dated, as the licence asks.
 
+## 28 December 2026
+- Pull requests are built before they are merged (a new CI workflow), so a change that does not
+  compile can no longer reach main.
+- On Android 15 and later, an export in the background runs as a media-processing foreground
+  service, the type Android made for transcoding, instead of data sync.
+- Release drafts get notes generated from the merged pull requests.
+- The README's download links and the app's source link point to this fork.
+
 ## 27 December 2026
 - Open a video or photo in CapCraft from another app: it's in "Open with" and in a gallery's
   "Edit in" list, and starts a new project with it, as sharing to CapCraft already did.
