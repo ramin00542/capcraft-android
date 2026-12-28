@@ -1,0 +1,26 @@
+# Dependency updates, opened as pull requests every week. The CI workflow builds each one; patch and
+# minor updates merge themselves once it passes (dependabot-automerge.yml), majors wait for a person.
+version: 2
+updates:
+  - package-ecosystem: gradle
+    directory: /src/crates/capcraft-android/android
+    schedule: { interval: weekly, day: saturday }
+    open-pull-requests-limit: 5
+    groups:
+      androidx:
+        patterns: ["androidx.*"]
+      kotlin:
+        patterns: ["org.jetbrains.kotlin*", "org.jetbrains.kotlinx*"]
+  - package-ecosystem: cargo
+    directory: /src
+    schedule: { interval: weekly, day: saturday }
+    open-pull-requests-limit: 5
+    groups:
+      rust-minor:
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly, day: saturday }
+    groups:
+      actions:
+        patterns: ["*"]
