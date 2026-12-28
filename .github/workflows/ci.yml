@@ -62,7 +62,7 @@ jobs:
           DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
             ca-certificates curl git build-essential clang libclang-dev pkg-config cmake nasm \
             libavcodec-dev libavformat-dev libavutil-dev libswscale-dev libswresample-dev \
-            libavfilter-dev libavdevice-dev libfontconfig1-dev libssl-dev \
+            libavfilter-dev libavdevice-dev libfontconfig1-dev libssl-dev libasound2-dev \
             mesa-vulkan-drivers libvulkan1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Install Rust
