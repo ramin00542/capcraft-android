@@ -9,6 +9,10 @@ Modified from CapCraft for Android (AGPL-3.0). Each change is dated, as the lice
   service, the type Android made for transcoding, instead of data sync.
 - Release drafts get notes generated from the merged pull requests.
 - The README's download links and the app's source link point to this fork.
+- The three largest UI files (Home, Text tool, panel host) are split into 22 smaller files, one
+  screen or tool each, with no change in behaviour.
+- Dependabot opens weekly dependency updates; patch and minor ones merge themselves once CI passes.
+- AGENTS.md: a map of the code and the rules for editing it, for people and AI assistants.
 
 ## 27 December 2026
 - Open a video or photo in CapCraft from another app: it's in "Open with" and in a gallery's
