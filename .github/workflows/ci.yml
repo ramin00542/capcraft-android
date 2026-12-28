@@ -31,11 +31,67 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
       - name: check-kotlin-syntax
         run: python3 scripts/check-kotlin-syntax.py
+
+  # The engine's own tests (about 900), which nothing ran before a merge
+  # (audit D-B1). Debian trixie carries FFmpeg 7.1, the closest packaged
+  # release to the 8.1 the phone build uses; the five HDR/HLG cases need
+  # 8.1's scale options and are skipped here until a host FFmpeg 8.1 is
+  # built (they still run wherever 8.1 is installed). capcraft-android is
+  # left out because it does not link on a desktop host (ONNX Runtime is
+  # linked twice, by ort-sys and by sherpa-onnx's static build), and
+  # concat-host's export tests run one at a time because they crash when
+  # run in parallel (audit RT-02, under investigation).
+  rust-tests:
+    name: Rust tests
+    needs: kotlin-guard
+    runs-on: ubuntu-24.04
+    container: debian:trixie
+    timeout-minutes: 90
+    env:
+      CARGO_PROFILE_DEV_DEBUG: 0
+      CARGO_PROFILE_TEST_DEBUG: 0
+    steps:
+      - name: System libraries
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            ca-certificates curl git build-essential clang libclang-dev pkg-config cmake nasm \
+            libavcodec-dev libavformat-dev libavutil-dev libswscale-dev libswresample-dev \
+            libavfilter-dev libavdevice-dev libfontconfig1-dev libssl-dev \
+            mesa-vulkan-drivers libvulkan1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Install Rust
+        working-directory: src
+        run: |
+          curl -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain none
+          echo "$HOME/.cargo/bin" >>"$GITHUB_PATH"
+          "$HOME/.cargo/bin/rustup" toolchain install
+          "$HOME/.cargo/bin/rustup" component add rustfmt clippy
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          workspaces: src
+          key: host-tests
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Format
+        working-directory: src
+        run: cargo fmt --all -- --check
+      - name: Clippy
+        working-directory: src
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - name: Tests
+        working-directory: src
+        run: |
+          cargo test --workspace --locked --no-fail-fast \
+            --exclude capcraft-android --exclude capcraft-android-bindgen --exclude concat-host \
+            -- --skip an_hdr_file_decodes_through_the_tone_map --skip an_hdr_file_is_tagged_and_keeps_its_levels
+          cargo test -p concat-host --locked --no-fail-fast -- --test-threads=1 \
+            --skip an_hdr_file_gets_an_hdr_proxy \
+            --skip an_hlg_clip_exports_through_the_gpu_conversion --skip an_hlg_timeline_exports_as_hdr_or_sdr
 
   apk:
     name: Build APK
@@ -43,8 +99,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-java@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
           distribution: temurin
           java-version: '21'
@@ -69,7 +125,7 @@ jobs:
       # whatever happens to the Rust build after it
       - name: FFmpeg for Android (cached)
         id: ffmpeg
-        uses: actions/cache/restore@v5
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5
         with:
           path: src/vendor/ffmpeg/aarch64-linux-android
           key: ffmpeg-aarch64-linux-android-${{ env.NDK_VERSION }}-${{ hashFiles('src/scripts/ffmpeg-mobile.sh') }}
@@ -78,7 +134,7 @@ jobs:
         run: src/scripts/ffmpeg-mobile.sh aarch64-linux-android
       - name: FFmpeg for Android (save)
         if: steps.ffmpeg.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v5
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5
         with:
           path: src/vendor/ffmpeg/aarch64-linux-android
           key: ${{ steps.ffmpeg.outputs.cache-primary-key }}
@@ -86,7 +142,7 @@ jobs:
       - name: sherpa-onnx for Android
         run: src/scripts/sherpa-mobile.sh aarch64-linux-android
 
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           workspaces: src
           key: release-android
@@ -99,7 +155,7 @@ jobs:
           cd crates/capcraft-android/android
           ./gradlew assembleRelease "-Pcapcraft.abis=arm64-v8a" --no-daemon
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: ci-apk
           path: src/crates/capcraft-android/android/app/build/outputs/apk/release/*.apk
