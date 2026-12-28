@@ -6,6 +6,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -106,7 +107,7 @@ object AppTheme {
             .edit().putString("theme-mode", mode).apply()
         return mode
     }
-    @Composable fun dark(): Boolean = when (mode) {
+    @Composable @ReadOnlyComposable fun dark(): Boolean = when (mode) {
         "light" -> false
         "dark" -> true
         else -> isSystemInDarkTheme()
