@@ -1695,9 +1695,10 @@ fn recovered(losses: u32, hdr: bool) -> Result<WgpuCompositor, String> {
 }
 
 type HeadlessTask = Box<dyn FnOnce(&mut Option<WgpuCompositor>) + Send>;
+/// A [`HeadlessTask`] still borrowing its caller's stack, before the lifetime is erased.
+type BorrowedHeadlessTask<'env> = Box<dyn FnOnce(&mut Option<WgpuCompositor>) + Send + 'env>;
 
-static HEADLESS_STARTED: std::sync::atomic::AtomicBool =
-    std::sync::atomic::AtomicBool::new(false);
+static HEADLESS_STARTED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 fn headless_worker() -> Option<&'static std::sync::mpsc::Sender<HeadlessTask>> {
     static WORKER: std::sync::OnceLock<Option<std::sync::mpsc::Sender<HeadlessTask>>> =
@@ -1714,9 +1715,7 @@ fn headless_worker() -> Option<&'static std::sync::mpsc::Sender<HeadlessTask>> {
                     while let Ok(task) = rx.recv() {
                         if !tried {
                             tried = true;
-                            slot = std::panic::catch_unwind(WgpuCompositor::new)
-                                .ok()
-                                .flatten();
+                            slot = std::panic::catch_unwind(WgpuCompositor::new).ok().flatten();
                             match &slot {
                                 Some(gpu) => {
                                     let adapter = gpu.adapter_info();
@@ -1734,9 +1733,7 @@ fn headless_worker() -> Option<&'static std::sync::mpsc::Sender<HeadlessTask>> {
                         } else if slot.as_ref().is_some_and(WgpuCompositor::lost)
                             && let Ok(Some(fresh)) = std::panic::catch_unwind(WgpuCompositor::new)
                         {
-                            log::warn!(
-                                "previews: the GPU device was lost; drawing on a fresh one"
-                            );
+                            log::warn!("previews: the GPU device was lost; drawing on a fresh one");
                             slot = Some(fresh);
                         }
                         if std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
@@ -1745,9 +1742,7 @@ fn headless_worker() -> Option<&'static std::sync::mpsc::Sender<HeadlessTask>> {
                         .is_err()
                         {
                             log::error!("previews: headless GPU composite panicked; resetting");
-                            slot = std::panic::catch_unwind(WgpuCompositor::new)
-                                .ok()
-                                .flatten();
+                            slot = std::panic::catch_unwind(WgpuCompositor::new).ok().flatten();
                         }
                     }
                 });
@@ -1795,7 +1790,10 @@ fn headless<'env, T: Send + 'env>(
     let tx = headless_worker().ok_or_else(|| NO_RENDERER.to_owned())?;
     HEADLESS_STARTED.store(true, std::sync::atomic::Ordering::Release);
 
-    type Slot<T> = (std::sync::Mutex<(bool, Option<Result<T, String>>)>, std::sync::Condvar);
+    type Slot<T> = (
+        std::sync::Mutex<(bool, Option<Result<T, String>>)>,
+        std::sync::Condvar,
+    );
     let pair: Arc<Slot<T>> = Arc::new((
         std::sync::Mutex::new((false, None)),
         std::sync::Condvar::new(),
@@ -1812,16 +1810,15 @@ fn headless<'env, T: Send + 'env>(
         }
     }
 
-    let boxed: Box<dyn FnOnce(&mut Option<WgpuCompositor>) + Send + 'env> =
-        Box::new(move |slot| {
-            let signal = SignalDone(worker_pair);
-            let outcome = match slot.as_mut() {
-                Some(gpu) => Ok(draw(gpu)),
-                None => Err(NO_RENDERER.to_owned()),
-            };
-            let (lock, _) = &*signal.0;
-            lock.lock().unwrap_or_else(|p| p.into_inner()).1 = Some(outcome);
-        });
+    let boxed: BorrowedHeadlessTask<'env> = Box::new(move |slot| {
+        let signal = SignalDone(worker_pair);
+        let outcome = match slot.as_mut() {
+            Some(gpu) => Ok(draw(gpu)),
+            None => Err(NO_RENDERER.to_owned()),
+        };
+        let (lock, _) = &*signal.0;
+        lock.lock().unwrap_or_else(|p| p.into_inner()).1 = Some(outcome);
+    });
     // SAFETY: `WaitGuard` below blocks the current stack frame until `SignalDone`
     // drops on the worker thread (or `tx.send` fails and drops `task` immediately),
     // so `'env` strictly outlives the boxed closure's execution and drop.
@@ -3978,8 +3975,16 @@ mod tests {
             let frame = decoder.next_frame().expect("decodes").expect("a frame");
             let corner = frame.pixel(2, 2).expect("a pixel");
             let middle = frame.pixel(32, 32).expect("a pixel");
-            assert!(corner[3] <= 4, "{}: the corner is {corner:?}", codec.label());
-            assert!(middle[3] >= 250, "{}: the middle is {middle:?}", codec.label());
+            assert!(
+                corner[3] <= 4,
+                "{}: the corner is {corner:?}",
+                codec.label()
+            );
+            assert!(
+                middle[3] >= 250,
+                "{}: the middle is {middle:?}",
+                codec.label()
+            );
             assert!(
                 middle[0].abs_diff(200) <= 12 && middle[1].abs_diff(40) <= 12,
                 "{}: the middle is {middle:?}",
@@ -4009,7 +4014,10 @@ mod tests {
         let middle = frame.pixel(32, 32).expect("a pixel");
         assert!((130..=170).contains(&middle[0]), "the middle is {middle:?}");
         let corner = frame.pixel(2, 2).expect("a pixel");
-        assert!(corner[0] <= 8 && corner[3] == 255, "the corner is {corner:?}");
+        assert!(
+            corner[0] <= 8 && corner[3] == 255,
+            "the corner is {corner:?}"
+        );
         let _ = std::fs::remove_dir_all(&dir);
     }
 

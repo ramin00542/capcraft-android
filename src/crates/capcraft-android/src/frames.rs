@@ -193,7 +193,7 @@ pub fn font_faces() -> Result<Vec<FontFace>, MobileError> {
     // Persian face the engine sets Persian titles in
     let all: Vec<&[u8]> = concat_text::BASE_FONTS
         .iter()
-        .map(|face| *face)
+        .copied()
         .chain(
             concat_text::vazirmatn_fonts()
                 .iter()

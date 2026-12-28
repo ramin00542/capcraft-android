@@ -704,7 +704,11 @@ const REVEAL_CACHE: usize = 64;
 /// And at most this many textures, whatever their size: many small
 /// distinct frames - a title's layers, masks - would otherwise pile up
 /// under the byte budget for as long as none of them is a megabyte.
-const POOL_TEXTURES: usize = if cfg!(target_os = "android") { 96 } else { 1024 };
+const POOL_TEXTURES: usize = if cfg!(target_os = "android") {
+    96
+} else {
+    1024
+};
 
 /// The reusable output target and its readback buffer, for one output size.
 struct Target {

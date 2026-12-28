@@ -370,9 +370,8 @@ pub struct TranscribeRequest {
 /// a code nobody offered is refused rather than passed to whisper to
 /// mishear silently.
 const LANGUAGES: &[&str] = &[
-    "en", "bn", "hi", "ur", "ar", "ja", "sl", "zh", "de", "es", "fr", "pt", "ru", "ko", "it",
-    "nl", "tr", "pl", "id", "vi", "th", "ta", "te", "ml", "mr", "pa", "gu", "kn", "fa", "he",
-    "uk", "ms",
+    "en", "bn", "hi", "ur", "ar", "ja", "sl", "zh", "de", "es", "fr", "pt", "ru", "ko", "it", "nl",
+    "tr", "pl", "id", "vi", "th", "ta", "te", "ml", "mr", "pa", "gu", "kn", "fa", "he", "uk", "ms",
 ];
 
 /// The language whisper is told, for a request that named `requested` and a
@@ -383,7 +382,7 @@ const LANGUAGES: &[&str] = &[
 /// it is simply told English. Asked for a language it cannot hear, it is
 /// refused by name instead: captions in the wrong language, silently, are
 /// worse than no captions and a reason.
-fn language_for<'a>(requested: Option<&'a str>, multilingual: bool) -> Result<&'a str, String> {
+fn language_for(requested: Option<&str>, multilingual: bool) -> Result<&str, String> {
     match requested {
         None | Some("auto") => Ok(if multilingual { "auto" } else { "en" }),
         Some(code) if !LANGUAGES.contains(&code) => {

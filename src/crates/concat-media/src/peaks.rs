@@ -122,6 +122,9 @@ impl Peaks {
     /// The extremes over the buckets covering `from` to `to` seconds of the
     /// file, `(low, high)` with low at or below zero and high at or above
     /// it. Past the end, or an empty span, is silence.
+    // The negated comparisons are deliberate: a NaN span or rate fails
+    // `>` and so lands on silence, which `<=` would let through.
+    #[allow(clippy::neg_cmp_op_on_partial_ord)]
     pub fn extremes(&self, from: f32, to: f32) -> (f32, f32) {
         let count = self.len();
         if count == 0 || !(to > from) || !(self.buckets_per_second > 0.0) {

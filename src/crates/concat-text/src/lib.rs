@@ -2149,7 +2149,11 @@ fn paint(
     // A pixel more than the edges, for the anti-aliasing either side.
     let mut ink = Ink(None);
     for outline in &plate_outlines {
-        ink.add(outline.bounds(), (0.0, 0.0), plate_edge.map_or(0.0, |(_, w)| w) + 1.0);
+        ink.add(
+            outline.bounds(),
+            (0.0, 0.0),
+            plate_edge.map_or(0.0, |(_, w)| w) + 1.0,
+        );
     }
     for (look, path) in &words {
         let edge = if stroke_w > 0.0 && looks[*look].edge.is_some() {
@@ -2284,7 +2288,10 @@ fn paint(
         LinearGradient::new(
             Point::from_xy(0.0, top),
             Point::from_xy(0.0, top + words_h.max(1.0)),
-            vec![GradientStop::new(0.0, looks[0].fill), GradientStop::new(1.0, to)],
+            vec![
+                GradientStop::new(0.0, looks[0].fill),
+                GradientStop::new(1.0, to),
+            ],
             SpreadMode::Pad,
             Transform::identity(),
         )
@@ -3026,7 +3033,6 @@ mod tests {
             lowest(&plain)
         );
     }
-
 
     #[test]
     fn decorations_change_pixels_without_moving_the_text() {

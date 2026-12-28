@@ -151,8 +151,7 @@ impl Error {
     pub fn hardware_encoder_failed(&self) -> bool {
         matches!(
             self,
-            Error::Stalled { hardware: true, .. }
-                | Error::EncoderFailed { hardware: true, .. }
+            Error::Stalled { hardware: true, .. } | Error::EncoderFailed { hardware: true, .. }
         )
     }
 }
