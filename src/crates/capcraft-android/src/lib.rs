@@ -212,9 +212,19 @@ pub fn engine_version() -> String {
 }
 
 /// Gives back memory kept for later - decoded frames, readers - for when the
-/// editor closes or the system asks the app to use less.
+/// system asks the app to use less. The proxy and scrub copies adopted for
+/// the open project stay, so editing goes on reading the small copies.
 #[uniffi::export]
 pub fn trim_memory() {
+    if let Ok(context) = context() {
+        context.monitor.trim();
+    }
+}
+
+/// Forgets every frame, reader and adopted copy, for when the editor closes
+/// and the next project brings media of its own.
+#[uniffi::export]
+pub fn release_media() {
     if let Ok(context) = context() {
         context.monitor.clear();
     }

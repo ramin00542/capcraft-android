@@ -34,8 +34,8 @@ pub unsafe extern "system" fn JNI_OnLoad(vm: *mut JavaVM, _reserved: *mut c_void
 }
 
 /// `NativeContext.init(context)`: keeps a global reference to the app's
-/// context and gives it, with the VM, to `ndk-context`. Later calls do
-/// nothing.
+/// context and gives it, with the VM, to `ndk-context` and FFmpeg. Later
+/// calls do nothing once one has succeeded.
 ///
 /// # Safety
 ///
@@ -46,7 +46,10 @@ pub unsafe extern "system" fn Java_io_github_artcraftandroid_capcraft_NativeCont
     _class: jclass,
     context: jobject,
 ) {
-    static DONE: std::sync::Once = std::sync::Once::new();
+    // Set only once the context is handed over, so a call that failed (no
+    // VM yet, a failed global reference) leaves the next call free to try
+    // again; a `Once` was spent by the failure too (audit A-33).
+    static DONE: std::sync::Mutex<bool> = std::sync::Mutex::new(false);
     let mut vm = VM.load(Ordering::Acquire);
     if vm.is_null() && !env.is_null() {
         // SAFETY: `env` is the calling thread's valid JNI environment.
@@ -64,22 +67,39 @@ pub unsafe extern "system" fn Java_io_github_artcraftandroid_capcraft_NativeCont
         log::warn!("android: no Java VM or context to hand to the engine");
         return;
     }
-    DONE.call_once(|| {
-        // SAFETY: `env` is the calling thread's environment, valid for this
-        // call; the function table it points to is the VM's.
-        let global = unsafe {
-            match (**env).NewGlobalRef {
-                Some(new_global_ref) => new_global_ref(env, context),
-                None => std::ptr::null_mut(),
-            }
-        };
-        if global.is_null() {
-            log::warn!("android: could not keep the app's context");
-            return;
+    let mut done = DONE.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+    if *done {
+        return;
+    }
+    // SAFETY: `env` is the calling thread's environment, valid for this
+    // call; the function table it points to is the VM's.
+    let global = unsafe {
+        match (**env).NewGlobalRef {
+            Some(new_global_ref) => new_global_ref(env, context),
+            None => std::ptr::null_mut(),
         }
-        // SAFETY: both pointers stay valid for the life of the process: the
-        // VM is the process's, and the global reference is never deleted.
-        unsafe { ndk_context::initialize_android_context(vm.cast(), global.cast()) };
-        log::info!("android: context handed to the engine");
-    });
+    };
+    if global.is_null() {
+        // A failed NewGlobalRef can leave an exception pending, which would
+        // abort the VM at the next JNI call from this thread.
+        // SAFETY: as above, `env` is this thread's valid environment.
+        unsafe {
+            if let (Some(check), Some(clear)) = ((**env).ExceptionCheck, (**env).ExceptionClear)
+                && check(env) != 0
+            {
+                clear(env);
+            }
+        }
+        log::warn!("android: could not keep the app's context");
+        return;
+    }
+    // SAFETY: both pointers stay valid for the life of the process: the VM
+    // is the process's, and the global reference is never deleted.
+    unsafe { ndk_context::initialize_android_context(vm.cast(), global.cast()) };
+    // FFmpeg is built with --enable-jni --enable-mediacodec; without the VM
+    // its MediaCodec wrappers cannot reach Android's codec list.
+    // SAFETY: the VM outlives the process, as above.
+    unsafe { concat_media::set_android_java_vm(vm.cast()) };
+    *done = true;
+    log::info!("android: context handed to the engine");
 }
