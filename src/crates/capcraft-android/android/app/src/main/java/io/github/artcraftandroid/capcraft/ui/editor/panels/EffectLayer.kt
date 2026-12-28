@@ -82,7 +82,7 @@ fun LayerAdjustPanel(vm: EditorViewModel) {
     val knobs = adjustable(p)
     val params = remember(clip.json) {
         val chain = vm.clipJson(clip.id)?.optJSONArray("videoEffects")
-        (0 until (chain?.length() ?: 0)).map { chain!!.getJSONObject(it) }
+        chain?.let { c -> (0 until c.length()).map { c.getJSONObject(it) } }.orEmpty()
             .firstOrNull { it.optString("id") == p.id }?.optJSONObject("params") ?: JSONObject()
     }
 
