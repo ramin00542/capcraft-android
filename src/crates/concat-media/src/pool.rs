@@ -1734,16 +1734,31 @@ pub(crate) mod tests {
         let pool = ReaderPool::new(64 * 1024 * 1024, 2);
         let time = FrameRate::THIRTY.time_of_frame(5);
         let before = pool.stats();
+        // Levels fit the cover exactly (see `level_for`), so each size is
+        // its own level: what holds is that an untreated request is served
+        // the source frame at a level that covers it, never treated, and
+        // the same request comes back as the same cached frame.
         let small = pool
             .frame(&FrameRequest::new(&path, time, 20, 20).at_any_size(true))
             .expect("decodes");
+        let again = pool
+            .frame(&FrameRequest::new(&path, time, 20, 20).at_any_size(true))
+            .expect("decodes");
+        assert!(Arc::ptr_eq(&small, &again), "one cached source frame");
+        assert!(
+            small.width() >= 20 && small.height() >= 20,
+            "the level covers"
+        );
         let larger = pool
             .frame(&FrameRequest::new(&path, time, 30, 30).at_any_size(true))
             .expect("decodes");
-        assert!(Arc::ptr_eq(&small, &larger), "one cached source frame");
         assert!(
-            small.width() >= 30 && small.height() >= 30,
+            larger.width() >= 30 && larger.height() >= 30,
             "the level covers"
+        );
+        assert!(
+            larger.width() <= 64 && larger.height() <= 64,
+            "never past the file"
         );
         assert_eq!(pool.stats().since(before).treated, 0);
 

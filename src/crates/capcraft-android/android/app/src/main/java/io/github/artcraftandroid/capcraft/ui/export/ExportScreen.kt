@@ -291,8 +291,8 @@ fun ExportScreen(vm: EditorViewModel, onClose: () -> Unit, onHome: () -> Unit) {
                     }
                     Spacer(Modifier.height(26.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(36.dp)) {
-                        ShareTarget(LucideIcons.Share2, tr("Share")) { st.uri?.let { share(context, it) } }
-                        ShareTarget(LucideIcons.ExternalLink, tr("Open")) { st.uri?.let { open(context, it, vm.exportGif, vm.exportPhoto, vm.exportCodec == "prores-4444") } }
+                        ShareTarget(LucideIcons.Share2, tr("Share")) { share(context, st.uri) }
+                        ShareTarget(LucideIcons.ExternalLink, tr("Open")) { open(context, st.uri, vm.exportGif, vm.exportPhoto, vm.exportCodec == "prores-4444") }
                     }
                 }
                 is Stage.Failed -> {

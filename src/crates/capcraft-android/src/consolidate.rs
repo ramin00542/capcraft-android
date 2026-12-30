@@ -82,17 +82,17 @@ impl MobileSession {
         let command = plan.replacement(state.session.project(), item)?;
         let mut commands = vec![command];
         for key in NOTES {
-            if let Some(Value::Object(notes)) = state.session.project().active().extra.get(key) {
-                if clip_ids.iter().any(|id| notes.contains_key(id)) {
-                    let mut notes = notes.clone();
-                    for id in &clip_ids {
-                        notes.remove(id);
-                    }
-                    commands.push(Command::SetTimelineExtra {
-                        key: key.to_owned(),
-                        value: Some(Value::Object(notes)),
-                    });
+            if let Some(Value::Object(notes)) = state.session.project().active().extra.get(key)
+                && clip_ids.iter().any(|id| notes.contains_key(id))
+            {
+                let mut notes = notes.clone();
+                for id in &clip_ids {
+                    notes.remove(id);
                 }
+                commands.push(Command::SetTimelineExtra {
+                    key: key.to_owned(),
+                    value: Some(Value::Object(notes)),
+                });
             }
         }
         let created = Self::apply_all(&mut state, commands, None)?;

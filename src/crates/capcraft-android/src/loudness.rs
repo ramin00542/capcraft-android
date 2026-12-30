@@ -129,11 +129,7 @@ impl MobileSession {
     /// Sets every clip with sound to a loudness preset (`target` LUFS,
     /// e.g. -14 for social, -16 for podcasts, -23 for broadcast), or
     /// takes the adjustment off every clip (`on` false). One undo step.
-    pub fn set_loudness_preset(
-        &self,
-        target: f64,
-        on: bool,
-    ) -> Result<TimelineView, MobileError> {
+    pub fn set_loudness_preset(&self, target: f64, on: bool) -> Result<TimelineView, MobileError> {
         let sounding = self.with_session(|session| {
             let project = session.project();
             let timeline = project.active();
@@ -165,9 +161,7 @@ impl MobileSession {
                 .collect::<Vec<_>>())
         })?;
         if sounding.is_empty() {
-            return Err(MobileError::Failed(
-                "No clip with sound.".to_owned(),
-            ));
+            return Err(MobileError::Failed("No clip with sound.".to_owned()));
         }
         let target = on.then(|| target.clamp(QUIETEST, LOUDEST).round());
         self.apply_loudness(sounding, target)
