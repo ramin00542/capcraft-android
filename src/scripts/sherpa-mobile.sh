@@ -23,6 +23,14 @@ target=${1:?target triple: aarch64-linux-android, x86_64-linux-android or aarch6
 workspace=$(cd "$(dirname "$0")/.." && pwd)
 version=$(grep -A1 'name = "sherpa-onnx-sys"' "$workspace/Cargo.lock" | sed -n 's/^version = "\(.*\)"/\1/p')
 release=https://github.com/k2-fsa/sherpa-onnx/releases/download
+# The SHA-256 of the Android archive for each sherpa-onnx version the lock
+# file has pinned, as GitHub's release page lists it, so a swapped download
+# never reaches the signed APK. A new version needs its checksum here, or
+# passed in SHERPA_ONNX_SHA256.
+case "$version" in
+  1.13.7) android_sha256=7208b26f5109777d1c3c22a45f04665419d6f3ea81f6811a2dfd5ff2d7622e6e ;;
+  *) android_sha256= ;;
+esac
 
 case "$target" in
   aarch64-linux-android|x86_64-linux-android)
@@ -41,6 +49,13 @@ case "$target" in
     mkdir -p "$out"
     curl -fsSL --retry 5 --retry-all-errors -o "$out/sherpa-onnx-android.tar.bz2" \
       "$release/v$version/sherpa-onnx-v$version-android.tar.bz2"
+    sha256=${SHERPA_ONNX_SHA256:-$android_sha256}
+    [ -n "$sha256" ] || { echo "no checksum for sherpa-onnx $version: set SHERPA_ONNX_SHA256" >&2; exit 1; }
+    echo "$sha256  $out/sherpa-onnx-android.tar.bz2" | sha256sum -c - >/dev/null || {
+      echo "sherpa-onnx $version does not match its checksum" >&2
+      rm -f "$out/sherpa-onnx-android.tar.bz2"
+      exit 1
+    }
     tar -xjf "$out/sherpa-onnx-android.tar.bz2" -C "$out"
     rm "$out/sherpa-onnx-android.tar.bz2"
     # Only the ABI the app is built for ships; the rest is left behind.
