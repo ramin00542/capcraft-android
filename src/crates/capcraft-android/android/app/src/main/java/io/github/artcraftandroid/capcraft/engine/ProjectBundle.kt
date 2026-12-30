@@ -74,13 +74,21 @@ object ProjectBundle {
         // packed even when they live outside media/ (a kept cache copy).
         var missing = 0
         val roots = listOf(folder.absolutePath, folder.canonicalPath).distinct()
+        val canonicalFolder = folder.canonicalPath
         fun packReference(item: JSONObject, tag: String) {
             val path = item.optString("path")
             if (path.isBlank()) return
-            val inside = roots.firstOrNull { path.startsWith("$it/") }
-            if (inside != null) {
-                val relative = path.removePrefix("$inside/")
-                if (File(path).isFile) add(relative, File(path)) else missing++
+            // Resolved first, so "folder/../../x" is never taken for a file
+            // inside the folder and packed under a "../.." entry name.
+            val canonical = runCatching { File(path).canonicalPath }.getOrNull()
+            if (canonical == null) {
+                missing++
+                return
+            }
+            if (canonical.startsWith("$canonicalFolder/")) {
+                val relative = canonical.removePrefix("$canonicalFolder/")
+                if (File(canonical).isFile) add(relative, File(canonical)) else missing++
+                item.put("path", "$PLACEHOLDER/$relative")
                 return
             }
             val source = File(path)
@@ -183,22 +191,28 @@ object ProjectBundle {
             landed.optJSONArray("media")?.let { media ->
                 for (i in 0 until media.length()) {
                     val item = media.optJSONObject(i) ?: continue
-                    var path = item.optString("path")
+                    val path = item.optString("path")
                     if (path.isBlank()) continue
-                    if (!path.startsWith("/")) {
-                        path = File(folder, path).absolutePath
-                        item.put("path", path)
+                    val inside = contained(folder, path)
+                    if (inside == null) {
+                        // A bundle only carries its own files: a path that
+                        // leaves the folder ("../..", or an absolute path to
+                        // this app's other files) is dropped as missing
+                        // media, so a later export can never pack it.
+                        item.put("path", File(folder, "media/missing-$i").absolutePath)
+                        missing++
+                        continue
                     }
-                    if (!File(path).isFile) missing++
+                    item.put("path", inside)
+                    if (!File(inside).isFile) missing++
                 }
             }
             landed.optJSONArray("fonts")?.let { fonts ->
                 for (i in 0 until fonts.length()) {
                     val item = fonts.optJSONObject(i) ?: continue
                     val path = item.optString("path")
-                    if (path.isNotBlank() && !path.startsWith("/")) {
-                        item.put("path", File(folder, path).absolutePath)
-                    }
+                    if (path.isBlank()) continue
+                    item.put("path", contained(folder, path) ?: File(folder, "media/missing-font$i").absolutePath)
                 }
             }
 
@@ -281,6 +295,14 @@ object ProjectBundle {
             }
         }
         if (!sawManifest) throw IllegalArgumentException("This is not a CapCraft project file")
+    }
+
+    /** [path], relative to [folder] or absolute, resolved; null when it
+     *  lands outside [folder]. */
+    private fun contained(folder: File, path: String): String? {
+        val file = if (path.startsWith("/")) File(path) else File(folder, path)
+        val canonical = runCatching { file.canonicalPath }.getOrNull() ?: return null
+        return canonical.takeIf { it.startsWith(folder.canonicalPath + File.separator) }
     }
 
     /** A document this build can open: a frame size and at least one timeline. */
