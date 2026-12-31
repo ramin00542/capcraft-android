@@ -411,6 +411,13 @@ impl Monitor {
             .unwrap_or_else(|poisoned| poisoned.into_inner()) = None;
     }
 
+    /// Gives memory back while the project stays open: cached frames and
+    /// warm readers go, the adopted proxy and scrub copies stay.
+    pub fn trim(&self) {
+        self.pool.trim();
+        concat_export::shrink_headless_pool(0.0);
+    }
+
     /// Forgets every cached frame, reader and plan, for when the project
     /// closes.
     pub fn clear(&self) {

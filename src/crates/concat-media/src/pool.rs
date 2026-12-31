@@ -1362,6 +1362,27 @@ impl ReaderPool {
         Ok(opened)
     }
 
+    /// Drops every warm reader and cached frame but keeps what was learned
+    /// about the media - its probed facts and the proxy and scrub copies
+    /// adopted for it - for when the system asks for memory back while the
+    /// project stays open. [`ReaderPool::clear`] dropped the adopted copies
+    /// too, and nothing adopts them again until the project is reopened, so
+    /// a low-memory moment left the rest of the session decoding the full
+    /// originals.
+    pub fn trim(&self) {
+        if let Ok(mut readers) = self.readers.lock() {
+            readers.warm.clear();
+        }
+        if let Ok(mut cache) = self.sources.lock() {
+            let budget = cache.budget;
+            *cache = FrameCache::new(budget);
+        }
+        if let Ok(mut cache) = self.treated.lock() {
+            let budget = cache.budget;
+            *cache = FrameCache::new(budget);
+        }
+    }
+
     /// Drops every warm reader, cached frame and adopted proxy - for when
     /// the media set changes wholesale, like closing a project.
     pub fn clear(&self) {
@@ -1880,6 +1901,36 @@ pub(crate) mod tests {
 
     /// A proxy that has gone from disk is forgotten on the first request
     /// that asks for it, and the original serves the frame.
+    #[test]
+    fn a_trim_drops_the_frames_but_keeps_the_adopted_copies() {
+        let path = counting_video("trim", 64, 30);
+        let pool = ReaderPool::new(64 * 1024 * 1024, 2);
+        let proxy = PathBuf::from("/nowhere/trim-proxy.mp4");
+        let scrub = PathBuf::from("/nowhere/trim-scrub.mp4");
+        pool.adopt_proxy(&path, proxy.clone());
+        pool.adopt_scrub(&path, scrub.clone());
+        let time = FrameRate::THIRTY.time_of_frame(3);
+        let first = pool
+            .frame(&FrameRequest::new(&path, time, 32, 32))
+            .expect("decodes");
+
+        pool.trim();
+        assert_eq!(pool.proxy_of(&path), Some(proxy), "the proxy stays adopted");
+        assert_eq!(
+            pool.scrub_of(&path),
+            Some(scrub),
+            "the scrub copy stays adopted"
+        );
+        let again = pool
+            .frame(&FrameRequest::new(&path, time, 32, 32))
+            .expect("decodes again");
+        assert!(!Arc::ptr_eq(&first, &again), "the cached frame was dropped");
+
+        pool.clear();
+        assert_eq!(pool.proxy_of(&path), None, "a clear forgets the proxy");
+        assert_eq!(pool.scrub_of(&path), None, "a clear forgets the scrub copy");
+    }
+
     #[test]
     fn a_proxy_that_vanished_falls_back_to_the_original() {
         let path = counting_video("proxy-gone", 32, 10);

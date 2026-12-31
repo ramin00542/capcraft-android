@@ -28,7 +28,7 @@ import io.github.artcraftandroid.capcraft.core.positionUs
 import io.github.artcraftandroid.capcraft.core.seek
 import io.github.artcraftandroid.capcraft.core.setMuted
 import io.github.artcraftandroid.capcraft.core.still
-import io.github.artcraftandroid.capcraft.core.trimMemory
+import io.github.artcraftandroid.capcraft.core.releaseMedia
 import io.github.artcraftandroid.capcraft.engine.Media
 import io.github.artcraftandroid.capcraft.engine.Threads
 import io.github.artcraftandroid.capcraft.engine.toBitmap
@@ -1453,7 +1453,7 @@ class EditorViewModel(app: Application, val path: String) : AndroidViewModel(app
                 saveOrReport(closing)
             }
             runCatching { closing?.destroy() }
-            runCatching { trimMemory() }
+            runCatching { releaseMedia() }
         }
     }
 

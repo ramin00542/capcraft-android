@@ -157,10 +157,24 @@ internal fun AboutScreen(onBack: () -> Unit) {
     }
 }
 
+/**
+ * Files in the cache's exports folder nothing is writing any more: an export
+ * that finished but could not be saved to the gallery stays there as the only
+ * complete copy, and was never counted or cleared (audit P2-N5). One touched
+ * in the last [EXPORT_IN_USE_MS] may still be an export under way, so it stays.
+ */
+private fun staleExports(context: android.content.Context): List<java.io.File> {
+    val cutoff = System.currentTimeMillis() - EXPORT_IN_USE_MS
+    return java.io.File(context.cacheDir, "exports").listFiles().orEmpty().filter { it.lastModified() < cutoff }
+}
+
+private const val EXPORT_IN_USE_MS = 15 * 60 * 1000L
+
 /** How much the engine could make again if it were deleted (see [clearCaches]). */
 internal fun cacheSize(context: android.content.Context): Long {
     fun sizeOf(f: java.io.File): Long = if (f.isDirectory) f.listFiles().orEmpty().sumOf { sizeOf(it) } else f.length()
-    val app = context.cacheDir.listFiles().orEmpty().filter { it.name != "exports" }.sumOf { sizeOf(it) }
+    val app = context.cacheDir.listFiles().orEmpty().filter { it.name != "exports" }.sumOf { sizeOf(it) } +
+        staleExports(context).sumOf { sizeOf(it) }
     val projects = java.io.File(context.filesDir, "projects").listFiles().orEmpty().sumOf { p ->
         java.io.File(p, "cache").listFiles().orEmpty().filterNot(::kept).sumOf(::sizeOf)
     }
@@ -175,6 +189,7 @@ internal fun clearCaches(context: android.content.Context): Long {
     fun sizeOf(f: java.io.File): Long = if (f.isDirectory) f.listFiles().orEmpty().sumOf { sizeOf(it) } else f.length()
     var freed = 0L
     context.cacheDir.listFiles().orEmpty().filter { it.name != "exports" }.forEach { freed += sizeOf(it); it.deleteRecursively() }
+    staleExports(context).forEach { freed += sizeOf(it); it.deleteRecursively() }
     java.io.File(context.filesDir, "projects").listFiles().orEmpty().forEach { p ->
         java.io.File(p, "cache").listFiles().orEmpty().filterNot(::kept).forEach { freed += sizeOf(it); it.deleteRecursively() }
     }
