@@ -2,6 +2,10 @@
 
 Modified from CapCraft for Android (AGPL-3.0). Each change is dated, as the licence asks.
 
+## 1 January 2027
+- Removed three more `!!` null assertions in the animation and effect panels in favour of safe
+  calls, with no change in behaviour.
+
 ## 28 December 2026
 - Removed four `!!` null assertions in the editor (effect settings, undo/redo selection) in
   favour of safe calls, with no change in behaviour.
