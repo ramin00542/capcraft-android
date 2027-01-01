@@ -195,7 +195,7 @@ private fun ColumnScope.PackagesContent(vm: EditorViewModel, kind: String, targe
         else -> {
             val json = vm.clipJson(clip.id)
             val chain = json?.optJSONArray(if (kind == "audio") "filters" else "videoEffects")
-            (0 until (chain?.length() ?: 0)).map { chain!!.getJSONObject(it).optString("id") }.firstOrNull { it in ids }
+            (0 until (chain?.length() ?: 0)).mapNotNull { chain?.getJSONObject(it)?.optString("id") }.firstOrNull { it in ids }
         }
     }
     var intensity by remember(clip?.id) { mutableFloatStateOf(100f) }

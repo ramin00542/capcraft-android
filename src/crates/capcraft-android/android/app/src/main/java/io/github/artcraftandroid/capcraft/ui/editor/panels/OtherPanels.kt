@@ -324,7 +324,7 @@ fun AnimationChoices(vm: EditorViewModel, clipId: String, fixedTab: Int? = null,
         val loop = loopAnim?.let { c -> LOOP.firstOrNull { it.name == c.name } }
         if (loop != null) {
             // round after round for the clip's length, each as long as the speed says
-            val rounds = (maxSeconds / loopAnim!!.seconds.coerceAtLeast(0.1f)).roundToInt().coerceIn(1, 60)
+            val rounds = (maxSeconds / (loopAnim?.seconds ?: 1f).coerceAtLeast(0.1f)).roundToInt().coerceIn(1, 60)
             for (i in 0 until rounds) lay(loop, i.toDouble() / rounds, 1.0 / rounds)
         } else if (combo != null) {
             lay(combo, 0.0, 1.0)
@@ -349,7 +349,7 @@ fun AnimationChoices(vm: EditorViewModel, clipId: String, fixedTab: Int? = null,
             // first on the chain, before the title's glow, shadow and curve
             val next = JSONArray()
             if (words != null) {
-                val params = JSONObject().put("span", inAnim!!.seconds.toDouble()).put("karaoke", if (words == "Karaoke") 1 else 0)
+                val params = JSONObject().put("span", (inAnim?.seconds ?: 0f).toDouble()).put("karaoke", if (words == "Karaoke") 1 else 0)
                 next.put(JSONObject().put("id", WORDS).put("params", params))
             }
             for (i in 0 until chain.length()) chain.getJSONObject(i).let { if (it.optString("id") != WORDS) next.put(it) }
